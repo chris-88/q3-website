@@ -6,8 +6,12 @@ export const PAGES = [
   '/',
   '/our-work/',
   ...slugs.map((s) => `/our-work/${s}/`),
+  '/for-trades/',
   '/privacy/',
 ] as const
+
+/** The homeowner pages: no prices, no planner, nothing about working with trades. */
+export const HOMEOWNER_PAGES = PAGES.filter((p) => p !== '/for-trades/')
 
 export const BOOKING = 'https://book.q3interiors.ie/'
 
