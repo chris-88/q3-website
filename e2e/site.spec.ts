@@ -77,15 +77,52 @@ test.describe('for trades', () => {
     expect(await bookingHrefs(page)).toEqual([])
   })
 
-  test('For trades is in the footer everywhere and in the header from 768px', async ({ page }) => {
+  test('For trades is in the footer everywhere and in the header at every width', async ({
+    page,
+  }) => {
     await page.goto('/')
     await expect(
       page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'For trades' }),
     ).toHaveAttribute('href', '/for-trades/')
-    const header = page.getByRole('navigation', { name: 'Main' })
-    await expect(header.getByRole('link', { name: 'For trades' })).toBeHidden()
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(header.getByRole('link', { name: 'For trades' })).toBeVisible()
+    const header = page.locator('header')
+    for (const width of [320, 360, 390, 480, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const path of ['/', '/for-trades/']) {
+        await page.goto(path)
+        const links = header.getByRole('link').filter({ visible: true })
+        const names = (await links.allInnerTexts()).map((t) => t.trim())
+        expect(names, `${path} at ${width}px`).toEqual(
+          expect.arrayContaining(['Our work', 'For trades']),
+        )
+        // For trades is a plain text link, never a button; Book stays the one button.
+        await expect(header.locator('a.btn').filter({ visible: true })).toHaveCount(1)
+        await expect(
+          header.locator('a.btn', { hasText: 'For trades' }).filter({ visible: true }),
+        ).toHaveCount(0)
+        const boxes = await links.evaluateAll((els) =>
+          els.map((e) => {
+            const r = e.getBoundingClientRect()
+            return { h: r.height, left: r.left, right: r.right }
+          }),
+        )
+        for (const b of boxes) {
+          expect(b.h, `${path} at ${width}px`).toBeGreaterThanOrEqual(47.5)
+          expect(b.left).toBeGreaterThanOrEqual(0)
+          expect(b.right).toBeLessThanOrEqual(width)
+        }
+        // No header item wraps onto a second line inside itself.
+        const wrapped = await links.evaluateAll(
+          (els) =>
+            els.filter((e) => e.getClientRects().length > 1 || e.scrollWidth > e.clientWidth + 1)
+              .length,
+        )
+        expect(wrapped, `${path} at ${width}px`).toBe(0)
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0)
+      }
+    }
   })
 })
 
