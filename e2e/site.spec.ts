@@ -64,14 +64,26 @@ test.describe('for trades', () => {
     await expect(buttons).toHaveText('Try the estimating tool')
     await expect(buttons).toHaveAttribute('href', 'https://est.q3interiors.ie/')
     await expect(main.locator('[data-cost]')).toHaveText(
-      'Free to start. After your first few estimates you top up with credits: put €10 in and we add €10. No subscription.',
+      'Your first 3 estimates are free. After that, €1 per estimate, charged only when your customer opens it. Put €10 in and we add €10: that is 20 estimates. No subscription.',
     )
-    await expect(main.locator('[data-topups-closed]')).toHaveText('Top-ups are not open yet.')
+    await expect(main.locator('[data-topups-status]')).toHaveText('Top-ups are in testing.')
+    await expect(main.locator('[data-free-line]')).toHaveText('Your first 3 estimates are free.')
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      /Your first 3 estimates are free\.$/,
+    )
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      /Your first 3 estimates are free\.$/,
+    )
+    // The only figures (not counting the name Q3) are the approved ones: 3 free, €1 each, €10 plus €10, 20 estimates.
+    const figures = ((await main.innerText()).match(/(?<![A-Za-z])€?\d+/g) ?? []).toSorted()
+    expect(figures).toEqual(['01', '02', '03', '20', '3', '3', '€1', '€10', '€10'].toSorted())
     await expect(main).toContainText('It is clearly an estimate, not a quote.')
     const text = await main.innerText()
     // Nothing about working with or through Q3, no rates, no counts per top-up, no untested claims.
     expect(text).not.toMatch(
-      /contractor|subcontract|partner|work offer|through Q3|with Q3|calculator|rate|per €|estimates for €|\d+ estimates|minute|planner|rough guide|fixed|quotation|guarantee|save|saving|em dash|—/i,
+      /contractor|subcontract|partner|work offer|through Q3|with Q3|calculator|rate|minute|cheaper|than |compared|instead of|planner|rough guide|fixed|quotation|guarantee|save|saving|em dash|—/i,
     )
     // No booking links on this page.
     expect(await bookingHrefs(page)).toEqual([])

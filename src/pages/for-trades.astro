@@ -19,7 +19,7 @@ const steps = [
 
 <Base
   title="For trades: an estimating tool"
-  description="Do the work. Not the paperwork. An estimating tool for self-employed tradespeople: talk or type the job, check the scope and your price, and send your customer a clear estimate. Free to start."
+  description="Do the work. Not the paperwork. An estimating tool for self-employed tradespeople: talk or type the job, check the scope and your price, and send your customer a clear estimate. Your first 3 estimates are free."
   bookHref="/#book"
 >
   <section class="mx-auto max-w-page px-6 pt-8 pb-12 md:px-10 md:pt-16 md:pb-20">
@@ -34,7 +34,9 @@ const steps = [
         <a href={ESTIMATES_URL} class="btn self-start" data-estimates-link>
           Try the estimating tool
         </a>
-        <p class="text-base font-medium text-ink">Free to start.</p>
+        <p class="text-base font-medium text-ink" data-free-line>
+          Your first 3 estimates are free.
+        </p>
       </div>
     </div>
   </section>
@@ -92,11 +94,11 @@ const steps = [
           What it costs
         </h2>
         <p data-cost>
-          Free to start. After your first few estimates you top up with credits: put €10 in and we
-          add €10. No subscription.
+          Your first 3 estimates are free. After that, €1 per estimate, charged only when your
+          customer opens it. Put €10 in and we add €10: that is 20 estimates. No subscription.
         </p>
-        <p class="text-muted" data-topups-closed>
-          Top-ups are not open yet.
+        <p class="text-muted" data-topups-status>
+          Top-ups are in testing.
         </p>
       </div>
       <div class="flex flex-col gap-3" aria-labelledby="trades-why">
