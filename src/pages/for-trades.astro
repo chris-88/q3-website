@@ -1,0 +1,113 @@
+---
+import Base from '../layouts/Base.astro'
+import { ESTIMATES_URL } from '../lib/estimates'
+
+// The page is about the estimating tool and nothing else (decision 2026-11-30).
+
+const steps = [
+  ['Talk or type', "Talk the job into your phone with the keyboard's microphone, or type it."],
+  [
+    'Check',
+    'The scope, what is not included and a price range come back to you. Change anything you want. The price is always yours.',
+  ],
+  [
+    'Send',
+    'Send your customer a clear estimate with your own name and logo on it, by WhatsApp or email.',
+  ],
+] as const
+---
+
+<Base
+  title="For trades: an estimating tool"
+  description="Do the work. Not the paperwork. An estimating tool for self-employed tradespeople: talk or type the job, check the scope and your price, and send your customer a clear estimate. Free to start."
+  bookHref="/#book"
+>
+  <section class="mx-auto max-w-page px-6 pt-8 pb-12 md:px-10 md:pt-16 md:pb-20">
+    <div class="flex max-w-prose flex-col gap-6">
+      <p class="eyebrow">For trades</p>
+      <h1 class="text-display font-medium tracking-tight">Do the work. Not the paperwork.</h1>
+      <p class="text-body text-muted">
+        An estimating tool for self-employed tradespeople, in any trade. Talk through the job on
+        your phone, check the scope and your price, and send your customer a clear estimate.
+      </p>
+      <div class="flex flex-col gap-3">
+        <a href={ESTIMATES_URL} class="btn self-start" data-estimates-link>
+          Try the estimating tool
+        </a>
+        <p class="text-base font-medium text-ink">Free to start.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-soft" aria-labelledby="trades-how">
+    <div class="mx-auto max-w-page px-6 py-12 md:px-10 md:py-20">
+      <h2 id="trades-how" class="mb-8 text-section font-medium">
+        How it works
+      </h2>
+      <ol class="grid gap-8 md:grid-cols-3 md:gap-10">
+        {steps.map(([title, line], i) => (
+          <li class="flex flex-col gap-2 border-t border-ink pt-4">
+            <span class="text-sm font-medium text-muted" aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <h3 class="text-title font-medium">{title}</h3>
+            <p class="text-muted">{line}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="border-b border-rule">
+    <div class="mx-auto grid max-w-page gap-10 px-6 py-12 md:grid-cols-2 md:gap-16 md:px-10 md:py-20">
+      <div class="flex flex-col gap-3" aria-labelledby="trades-price">
+        <h2 id="trades-price" class="text-section font-medium">
+          Your price
+        </h2>
+        <p>
+          The price is always yours. You put in your own figures, such as materials and the days the
+          job takes, and the tool does the sums. It never makes up a price.
+        </p>
+      </div>
+      <div class="flex flex-col gap-3" aria-labelledby="trades-customer">
+        <h2 id="trades-customer" class="text-section font-medium">
+          What your customer gets
+        </h2>
+        <p>
+          A link to a page with your name and logo. It shows what is included and what is not first,
+          then the price range.
+        </p>
+        <p>
+          It is clearly an estimate, not a quote. Your customer never sees your costs or your
+          margin.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="trades-cost">
+    <div class="mx-auto grid max-w-page gap-10 px-6 py-12 md:grid-cols-2 md:gap-16 md:px-10 md:py-20">
+      <div class="flex flex-col gap-3">
+        <h2 id="trades-cost" class="text-section font-medium">
+          What it costs
+        </h2>
+        <p data-cost>
+          Free to start. After your first few estimates you top up with credits: put €10 in and we
+          add €10. No subscription.
+        </p>
+        <p class="text-muted" data-topups-closed>
+          Top-ups are not open yet.
+        </p>
+      </div>
+      <div class="flex flex-col gap-3" aria-labelledby="trades-why">
+        <h2 id="trades-why" class="text-section font-medium">
+          Why Q3 built it
+        </h2>
+        <p>
+          Q3 Interiors is a working renovation business. We wanted our own estimates out faster, so
+          we built this.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
