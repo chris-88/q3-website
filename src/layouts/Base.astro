@@ -101,14 +101,14 @@ const orgJson = JSON.stringify({
         <nav aria-label="Main" class="flex items-center gap-1 sm:gap-4">
           <a
             href="/our-work/"
-            class="hidden min-h-12 items-center rounded-control px-2 font-medium text-ink hover:underline min-[380px]:inline-flex"
+            class="hidden min-h-12 items-center rounded-control px-2 font-medium text-ink hover:underline min-[480px]:inline-flex"
             aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
           >
             Our work
           </a>
           <a
             href="/for-trades/"
-            class="hidden min-h-12 items-center rounded-control px-2 text-muted hover:text-ink hover:underline md:inline-flex"
+            class="hidden min-h-12 items-center rounded-control px-2 text-muted hover:text-ink hover:underline min-[480px]:inline-flex"
             aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
           >
             For trades
@@ -119,6 +119,26 @@ const orgJson = JSON.stringify({
           </a>
         </nav>
       </div>
+      {/* Phones: the wordmark (144px minimum) and Book fill the first row, so the two text links
+           sit in a quiet second row below 480px. */}
+      <nav aria-label="Sections" class="border-t border-rule min-[480px]:hidden">
+        <div class="flex items-center gap-6 px-6">
+          <a
+            href="/our-work/"
+            class="inline-flex min-h-12 items-center rounded-control font-medium text-ink hover:underline"
+            aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
+          >
+            Our work
+          </a>
+          <a
+            href="/for-trades/"
+            class="inline-flex min-h-12 items-center rounded-control text-muted hover:text-ink hover:underline"
+            aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
+          >
+            For trades
+          </a>
+        </div>
+      </nav>
     </header>
 
     <main id="main" class="flex-1">
