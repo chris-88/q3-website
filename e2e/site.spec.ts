@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { BOOKING, PAGES, PROJECT_LINKS, bookingHrefs, site, slugs } from './pages'
+import { BOOKING, HOMEOWNER_PAGES, PAGES, PROJECT_LINKS, bookingHrefs, site, slugs } from './pages'
 
 test.describe('every page', () => {
   for (const path of PAGES) {
@@ -38,11 +38,11 @@ test.describe('every page', () => {
 })
 
 test.describe('phase 1 scope', () => {
-  // Contractor material, prices and the planner are not on the public site yet.
+  // Prices and the planner are not on the homeowner pages; /for-trades/ is checked on its own.
   const banned =
     /contractor|subcontract|tradesperson|partner|planner|day rate|€|\bEUR\b|\d+\s?k\b|fixed price|guarantee|on time|construction confidence|full quote|formal quote|quotation|estimated range|rough guide|fully insured|indicative|one team/i
 
-  for (const path of [...PAGES, '/no-such-page/']) {
+  for (const path of [...HOMEOWNER_PAGES, '/no-such-page/']) {
     test(`${path} has no contractor, price or planner content`, async ({ page }) => {
       await page.goto(path)
       const text = await page.locator('body').innerText()
@@ -51,6 +51,42 @@ test.describe('phase 1 scope', () => {
       expect(html).not.toMatch(/contractor|planner|homeowners/i)
     })
   }
+})
+
+test.describe('for trades', () => {
+  test('the page offers the estimating tool and nothing else', async ({ page }) => {
+    await page.goto('/for-trades/')
+    const main = page.locator('main')
+    await expect(page.locator('h1')).toHaveText('Do the work. Not the paperwork.')
+    // One filled button, to the tool, with nothing added to the link.
+    const buttons = main.locator('a.btn')
+    await expect(buttons).toHaveCount(1)
+    await expect(buttons).toHaveText('Try the estimating tool')
+    await expect(buttons).toHaveAttribute('href', 'https://est.q3interiors.ie/')
+    await expect(main.locator('[data-cost]')).toHaveText(
+      'Free to start. After your first few estimates you top up with credits: put €10 in and we add €10. No subscription.',
+    )
+    await expect(main.locator('[data-topups-closed]')).toHaveText('Top-ups are not open yet.')
+    await expect(main).toContainText('It is clearly an estimate, not a quote.')
+    const text = await main.innerText()
+    // Nothing about working with or through Q3, no rates, no counts per top-up, no untested claims.
+    expect(text).not.toMatch(
+      /contractor|subcontract|partner|work offer|through Q3|with Q3|calculator|rate|per €|estimates for €|\d+ estimates|minute|planner|rough guide|fixed|quotation|guarantee|save|saving|em dash|—/i,
+    )
+    // No booking links on this page.
+    expect(await bookingHrefs(page)).toEqual([])
+  })
+
+  test('For trades is in the footer everywhere and in the header from 768px', async ({ page }) => {
+    await page.goto('/')
+    await expect(
+      page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'For trades' }),
+    ).toHaveAttribute('href', '/for-trades/')
+    const header = page.getByRole('navigation', { name: 'Main' })
+    await expect(header.getByRole('link', { name: 'For trades' })).toBeHidden()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(header.getByRole('link', { name: 'For trades' })).toBeVisible()
+  })
 })
 
 test.describe('booking links', () => {
@@ -83,7 +119,7 @@ test.describe('booking links', () => {
   }
 
   test('privacy and 404 send the header button to the home page choices', async ({ page }) => {
-    for (const path of ['/privacy/', '/no-such-page/']) {
+    for (const path of ['/privacy/', '/for-trades/', '/no-such-page/']) {
       await page.goto(path)
       await expect(
         page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Book' }),

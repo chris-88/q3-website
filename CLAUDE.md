@@ -6,7 +6,7 @@ Guidance for the agent working on this repo. Read it fully before changing anyth
 
 The public website of Q3 Interiors at `https://q3interiors.ie`: a Dublin renovation and fit-out business: the person who visits runs the job and brings in the trades it needs. It shows the work and sends homeowners to the booking site, `https://book.q3interiors.ie` (repo `chris-88/q3-interiors`), for a free 20-minute phone call or a free 60-minute site visit. It replaces the old site at the same domain.
 
-Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Static pre-rendered HTML; the only JavaScript is the small campaign-tag script below.
+Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Added 2026-11-30: `/for-trades/`, offering the estimating tool (`https://est.q3interiors.ie`, repo `chris-88/q3-estimates`). Static pre-rendered HTML; the only JavaScript is the small campaign-tag script below.
 
 | Concern     | Choice                                                                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,9 +50,13 @@ https://book.q3interiors.ie/?appointment=<call|visit>[&inspiration=<slug>][&proj
 
 Replacing a photo with a better original: overwrite the file, update its `width`/`height` in the JSON, run the tests. Layouts never stretch an image past its own width.
 
-## Phase 1 exclusions, and why
+## What the site leaves out, and why
 
-Not built and not mentioned anywhere on the site: the bathroom planner, any prices or price ranges, example progress updates, and anything for trades or contractors (no nav item, button, page or wording). Each needs approval from Q3 of the prices, capacity and process behind it before it is public. The e2e "phase 1 scope" test fails if such wording appears. The design screens' "Homeowners" / "Contractors" items were left out for the same reason.
+Not built and not mentioned anywhere on the site: the bathroom planner, prices or price ranges for homeowners, example progress updates, and anything about working with or through Q3 as a trade (no work offers, no rates, no calculator, no interest form). Each needs Q3's approval of the prices, capacity and process behind it first (decision 2026-11-26-q3-website-phase-1). The design screens' "Homeowners" / "Contractors" items were left out for the same reason. The e2e "phase 1 scope" test checks every homeowner page.
+
+## For trades (decision 2026-11-30)
+
+`/for-trades/` offers the estimating tool to self-employed tradespeople and is about the tool only. It is linked from the footer everywhere and from the header from 768px, as a muted text link after "Our work", so the homeowner paths stay first and nothing moves on phones. One filled button, "Try the estimating tool", to `ESTIMATES_URL` in `src/lib/estimates.ts` (no tags). The three steps follow what the tool does today (talk or type, check, send). The cost is stated only as: "Free to start. After your first few estimates you top up with credits: put €10 in and we add €10. No subscription." plus "Top-ups are not open yet." Remove that second line only when told; never state a number of estimates per €10, savings, user numbers or a time per estimate (the "two minutes" figure is untested). Its own e2e test pins these strings and bans the rest. No screenshots of the tool are used.
 
 ## Copy and tone of voice
 
