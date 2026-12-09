@@ -4,6 +4,9 @@ description: What a typical house renovation costs, what moves the price, what t
 slug: house-renovation-cost
 published: 2026-12-09
 checked: 2026-12-09
+group: costs
+order: 5
+figure: whole_home
 job: whole_home
 ---
 

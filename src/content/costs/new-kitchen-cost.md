@@ -4,6 +4,9 @@ description: What a typical new kitchen costs, what moves the price, what the fi
 slug: new-kitchen-cost
 published: 2026-12-09
 checked: 2026-12-09
+group: costs
+order: 4
+figure: kitchen
 job: kitchen
 ---
 
