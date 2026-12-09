@@ -3,28 +3,28 @@ import { campaignFrom, withCampaign } from '../campaign'
 import { CalculatorError, type CalculatorClient, type CalculatorErrorKind } from './api'
 import type { Calculation, CalculatorConfig, RoomType } from './contract'
 import {
-  ANOTHER,
-  MAX_ROOMS_PER_TYPE,
+  HOME,
   SEVERAL,
   choose,
-  chooseRoomType,
+  emptyState,
   firstStepCards,
   formatRange,
   fromQuery,
   kindOf,
-  otherTypes,
+  noun,
   projectTypeFor,
   resultHeading,
   setLevel,
   setRoomCount,
   setRoomSize,
   setSize,
-  severalTypes,
+  sizeLimits,
   stepProblem,
   summary,
   toM2,
   toRequest,
   togglePart,
+  totalRooms,
   typeByKey,
   type State,
   type Step,
@@ -63,7 +63,9 @@ const PRIVACY_HREF = '/privacy/#calculator'
 const ERROR_TEXT: Record<CalculatorErrorKind, string> = {
   offline: 'We could not reach our system. Check your connection and try again.',
   timeout: 'That took too long. Your answers are kept: try again.',
-  limited: 'Too many tries in a short time. Wait a minute and try again.',
+  limited: 'Please try again in a while.',
+  invalid: 'Something in your answers did not work for us. Check the sizes and try again.',
+  unknown_option: 'Our price list has just been updated. Check your answers and try again.',
   server: 'Something went wrong on our side. Your answers are kept: try again.',
   shape: 'Something went wrong on our side. Your answers are kept: try again.',
 }
@@ -74,14 +76,17 @@ const WHAT_MOVES_IT = [
   'Moving the toilet, shower or walls',
   'Access, parking and how many floors up',
 ]
+/** Never covered by the calculator: no part of any room type is structural or design work. */
+const NEVER_COVERED = 'Structural work, planning and design fees'
 
 const card =
   'flex min-h-16 cursor-pointer flex-col justify-center rounded-control border border-edge px-5 py-3 hover:border-ink has-[input:checked]:border-2 has-[input:checked]:border-ink has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-action'
 const chip =
   'inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-edge px-4 text-ink has-[input:checked]:border-ink has-[input:checked]:bg-ink has-[input:checked]:text-white has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-action'
 const secondaryBtn =
-  'inline-flex min-h-12 items-center justify-center rounded-control border border-action bg-white px-6 font-medium text-action hover:underline'
+  'inline-flex min-h-12 items-center justify-center rounded-control border border-action bg-white px-6 font-medium text-action hover:underline disabled:cursor-not-allowed disabled:border-edge disabled:text-muted disabled:no-underline'
 const quietLink = 'inline-flex min-h-12 items-center font-medium text-ink underline'
+const field = 'min-h-12 w-full rounded-control border border-edge bg-white px-3 text-base'
 
 function loadingView() {
   return h('p', {
@@ -112,6 +117,59 @@ function radio(name: string, value: string, checked: boolean, onPick: () => void
   })
 }
 
+function alertBox(title: string, body: string) {
+  return h(
+    'div',
+    { class: 'rounded-control border-2 border-ink p-4', attrs: { role: 'alert', tabindex: '-1' } },
+    h('p', { class: 'font-medium', text: title }),
+    h('p', { text: body }),
+  )
+}
+
+function sizeField(id: string, label: string, value: string, onInput: () => void) {
+  return h(
+    'div',
+    { class: 'flex min-w-0 flex-1 flex-col gap-2' },
+    h('label', { class: 'font-medium', attrs: { for: id }, text: label }),
+    h('input', {
+      class: field,
+      attrs: { id, inputmode: 'decimal', autocomplete: 'off', value },
+      on: { input: onInput },
+    }),
+  )
+}
+
+function partsList(parts: Calculation['rooms'][number]['parts']) {
+  return h(
+    'dl',
+    { class: 'flex flex-col' },
+    ...parts.map((p) =>
+      h(
+        'div',
+        { class: 'flex justify-between gap-4 border-t border-rule py-3' },
+        h('dt', { text: p.label }),
+        h('dd', { class: 'shrink-0 text-right', text: formatRange(p.low, p.high) }),
+      ),
+    ),
+  )
+}
+
+/** Keeps what still fits a refreshed config: the job if it is still offered, parts it still has. */
+function reconcile(state: State, config: CalculatorConfig): State {
+  if (!state.choice || !firstStepCards(config).includes(state.choice)) return emptyState()
+  const parts: Record<string, string[]> = {}
+  for (const [k, on] of Object.entries(state.parts)) {
+    const t = typeByKey(config, k)
+    if (t) parts[k] = on.filter((p) => t.parts.some((q) => q.key === p))
+  }
+  const rooms = Object.fromEntries(
+    Object.entries(state.rooms).filter(([k]) => typeByKey(config, k)),
+  )
+  const level =
+    state.level && config.home?.levels.some((l) => l.key === state.level) ? state.level : null
+  return { ...state, parts, rooms, level }
+}
+
 export interface RunOptions {
   root: HTMLElement
   client: CalculatorClient
@@ -122,7 +180,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   const params = new URLSearchParams(location.search)
   const campaign = campaignFrom(location.search)
   let config: CalculatorConfig | null = null
-  let state: State
+  let state: State = emptyState()
   let result: Calculation | null = null
   let busy = false
   let problem: string | null = null
@@ -154,8 +212,8 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function go(step: Step) {
-    if (step !== 'result' && typeof step === 'number' && step > (state.step as number)) {
-      const issue = stepProblem(state, config!, state.step)
+    if (config && typeof step === 'number' && typeof state.step === 'number' && step > state.step) {
+      const issue = stepProblem(state, config, state.step)
       if (issue) {
         problem = issue
         focusNext = 'error'
@@ -180,6 +238,16 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     }
   }
 
+  /** The price list moved on: fetch it again and keep what still fits. */
+  async function refreshConfig() {
+    try {
+      config = await client.config()
+      state = reconcile(state, config)
+    } catch {
+      // Keep the old config; the next calculate says if it no longer fits.
+    }
+  }
+
   async function calculate() {
     if (!config || busy) return
     const issue = stepProblem(state, config, 3)
@@ -197,9 +265,14 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       result = await client.calculate(request)
       busy = false
       update({ ...state, step: 'result' }, { focus: true })
+      if (result.version !== config.version) void refreshConfig()
     } catch (error) {
       busy = false
       callError = error instanceof CalculatorError ? error.kind : 'server'
+      if (callError === 'unknown_option') {
+        await refreshConfig()
+        if (state.step !== 3) state = { ...state, step: 1 }
+      }
       focusNext = 'error'
       render()
     }
@@ -213,15 +286,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     return h(
       'div',
       { class: 'flex flex-col gap-4' },
-      h(
-        'div',
-        {
-          class: 'rounded-control border-2 border-ink p-4',
-          attrs: { role: 'alert', tabindex: '-1' },
-        },
-        h('p', { class: 'font-medium', text: 'The price calculator did not load.' }),
-        h('p', { text: ERROR_TEXT[kind] }),
-      ),
+      alertBox('The price calculator did not load.', ERROR_TEXT[kind]),
       h('button', {
         class: `${secondaryBtn} self-start`,
         attrs: { type: 'button' },
@@ -282,17 +347,16 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function step1(cfg: CalculatorConfig) {
-    const cards = firstStepCards(cfg).map(({ choice, type }) => {
+    const cards = firstStepCards(cfg).map((choice) => {
+      const t = typeByKey(cfg, choice)
       const title =
-        choice === SEVERAL ? 'Several rooms' : choice === ANOTHER ? 'Another room' : type!.label
+        choice === HOME ? (cfg.home?.label ?? '') : choice === SEVERAL ? 'Several rooms' : t!.label
       const hint =
-        choice === SEVERAL
-          ? 'Pick the rooms next'
-          : choice === ANOTHER
-            ? otherTypes(cfg)
-                .map((t) => t.label)
-                .join(', ')
-            : type?.hint
+        choice === HOME
+          ? 'Most or all of the house'
+          : choice === SEVERAL
+            ? 'Pick the rooms next'
+            : t?.hint
       return h(
         'label',
         { class: card },
@@ -320,32 +384,47 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     )
   }
 
-  function sizeCards(t: RoomType, name: string) {
+  function sizeCards(t: RoomType) {
     const current = state.size
     return t.sizes.map((s) =>
       h(
         'label',
         { class: card },
-        radio(name, s.key, !!current && 'preset' in current && current.preset === s.key, () => {
-          customOpen = false
-          update(setSize(state, { preset: s.key }))
-        }),
+        radio(
+          'calc-size',
+          s.key,
+          !!current && 'preset' in current && current.preset === s.key,
+          () => {
+            customOpen = false
+            update(setSize(state, { preset: s.key }))
+          },
+        ),
         h('span', { class: 'text-lg font-medium', text: s.label }),
-        h('span', {
-          class: 'text-muted',
-          text: [s.hint, `about ${s.m2} m²`].filter(Boolean).join(' · '),
-        }),
+        h('span', { class: 'text-muted', text: `About ${s.m2} m²` }),
       ),
     )
   }
 
-  function customSize(home: boolean) {
+  /** Typing updates the answer without redrawing the inputs, so the cursor stays put. */
+  function onOwnSize() {
+    const vals = [...root.querySelectorAll<HTMLInputElement>('#calc-own-size input')].map(
+      (i) => i.value,
+    )
+    const m2 = toM2(...vals)
+    state = setSize(state, m2 === null ? null : { m2 })
+    for (const r of root.querySelectorAll<HTMLInputElement>('input[name="calc-size"]'))
+      r.checked = false
+    const out = root.querySelector('#calc-own-size output')
+    if (out) out.textContent = m2 === null ? '' : `About ${m2} m²`
+  }
+
+  function ownRoomSize() {
     const current = state.size && 'm2' in state.size ? state.size.m2 : null
     const open = customOpen || current !== null
     const toggle = h('button', {
       class: `${quietLink} self-start`,
       attrs: { type: 'button', 'aria-expanded': String(open), 'aria-controls': 'calc-own-size' },
-      text: home ? 'I know the floor area' : 'I know the size',
+      text: 'I know the size',
       on: {
         click: () => {
           customOpen = !open
@@ -355,29 +434,6 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       },
     })
     if (!open) return toggle
-    const field = (id: string, label: string, value: string) =>
-      h(
-        'div',
-        { class: 'flex min-w-0 flex-1 flex-col gap-2' },
-        h('label', { class: 'font-medium', attrs: { for: id }, text: label }),
-        h('input', {
-          class: 'min-h-12 w-full rounded-control border border-edge px-3 text-base',
-          attrs: { id, inputmode: 'decimal', autocomplete: 'off', value },
-          on: { input: onCustom },
-        }),
-      )
-    function onCustom() {
-      const vals = [...root.querySelectorAll<HTMLInputElement>('#calc-own-size input')].map(
-        (i) => i.value,
-      )
-      const m2 = toM2(...vals)
-      state = setSize(state, m2 === null ? null : { m2 })
-      // Keep typing smooth: update the preset radios without redrawing the inputs.
-      for (const r of root.querySelectorAll<HTMLInputElement>('input[name="calc-size"]'))
-        r.checked = false
-      const out = root.querySelector('#calc-own-size output')
-      if (out) out.textContent = m2 === null ? '' : `About ${m2} m²`
-    }
     return h(
       'div',
       { class: 'flex flex-col gap-3' },
@@ -385,76 +441,77 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       h(
         'div',
         { class: 'flex flex-col gap-3', attrs: { id: 'calc-own-size' } },
-        home
-          ? field('calc-area', 'Floor area (m²)', current !== null ? String(current) : '')
-          : h(
-              'div',
-              { class: 'flex items-end gap-3' },
-              field('calc-length', 'Length (m)', ''),
-              h('span', { class: 'pb-3', attrs: { 'aria-hidden': 'true' }, text: '×' }),
-              field('calc-width', 'Width (m)', ''),
-            ),
+        h(
+          'div',
+          { class: 'flex items-end gap-3' },
+          sizeField('calc-length', 'Length (m)', '', onOwnSize),
+          h('span', { class: 'pb-3', attrs: { 'aria-hidden': 'true' }, text: '×' }),
+          sizeField('calc-width', 'Width (m)', '', onOwnSize),
+        ),
         h('output', {
           class: 'text-muted',
           attrs: { 'aria-live': 'polite' },
           text: current !== null ? `About ${current} m²` : '',
         }),
-        !home &&
-          h('p', {
-            class: 'text-sm text-muted',
-            text: 'No tape? One long stride is about a metre.',
-          }),
+        h('p', { class: 'text-sm text-muted', text: 'No tape? One long stride is about a metre.' }),
       ),
     )
   }
 
   function step2(cfg: CalculatorConfig) {
-    const kind = kindOf(state, cfg)
-    if (kind === 'rooms') return step2Rooms(cfg)
-    const t = typeByKey(cfg, state.roomType)
-    const others = state.choice === ANOTHER ? otherTypes(cfg) : []
-    const title = !t
-      ? 'Which room?'
-      : kind === 'home'
-        ? 'How big is the home?'
-        : `How big is the ${t.label.toLowerCase()}?`
+    const kind = kindOf(state)
+    if (kind === 'several_rooms') return step2Rooms(cfg)
+    if (kind === 'whole_home') {
+      const { min, max } = sizeLimits(state, cfg)
+      const current = state.size && 'm2' in state.size ? String(state.size.m2) : ''
+      return h(
+        'div',
+        { class: 'flex flex-col gap-6' },
+        stepHeader(2, 'How big is the home?'),
+        problemBox(),
+        h(
+          'div',
+          { class: 'flex max-w-xs flex-col gap-2', attrs: { id: 'calc-own-size' } },
+          sizeField('calc-area', 'Floor area (m²)', current, onOwnSize),
+          h('output', {
+            class: 'text-muted',
+            attrs: { 'aria-live': 'polite' },
+            text: current ? `About ${current} m²` : '',
+          }),
+          h('p', {
+            class: 'text-sm text-muted',
+            text: `Between ${min} and ${max} m². It is on your BER certificate.`,
+          }),
+        ),
+        nav(1, continueBtn(3)),
+      )
+    }
+    const t = typeByKey(cfg, state.choice)
+    if (!t) return step1(cfg)
     return h(
       'div',
       { class: 'flex flex-col gap-6' },
-      stepHeader(2, title),
+      stepHeader(2, `How big is the ${noun(t)}?`),
       problemBox(),
-      others.length > 0 &&
-        h(
-          'fieldset',
-          { class: 'm-0 flex flex-col gap-3 border-0 p-0' },
-          h('legend', { class: 'mb-3 font-medium', text: 'Which room?' }),
-          ...others.map((o) =>
-            h(
-              'label',
-              { class: card },
-              radio('calc-room', o.key, state.roomType === o.key, () =>
-                update(chooseRoomType(state, cfg, o.key)),
-              ),
-              h('span', { class: 'text-lg font-medium', text: o.label }),
-            ),
-          ),
-        ),
-      t &&
-        h(
-          'fieldset',
-          { class: 'm-0 flex flex-col gap-3 border-0 p-0' },
-          h('legend', { class: others.length ? 'mb-3 font-medium' : 'sr-only', text: 'Size' }),
-          ...sizeCards(t, 'calc-size'),
-        ),
-      t && customSize(kind === 'home'),
+      h(
+        'fieldset',
+        {
+          class: 'm-0 flex flex-col gap-3 border-0 p-0',
+          attrs: { 'aria-labelledby': 'calc-step-heading' },
+        },
+        ...sizeCards(t),
+      ),
+      ownRoomSize(),
       nav(1, continueBtn(3)),
     )
   }
 
   function step2Rooms(cfg: CalculatorConfig) {
-    const rows = severalTypes(cfg).map((t) => {
+    const max = cfg.severalMax ?? 8
+    const full = totalRooms(state) >= max
+    const rows = cfg.roomTypes.map((t) => {
       const entry = state.rooms[t.key] ?? { count: 0, size: null }
-      const label = t.label.toLowerCase()
+      const name = noun(t)
       const counter = h(
         'div',
         { class: 'flex items-center gap-2' },
@@ -462,11 +519,11 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           class: `${secondaryBtn} w-12 px-0`,
           attrs: {
             type: 'button',
-            'aria-label': `One less ${label}`,
+            'aria-label': `One less: ${name}`,
             ...(entry.count === 0 ? { disabled: '' } : {}),
           },
           text: '−',
-          on: { click: () => update(setRoomCount(state, t.key, entry.count - 1)) },
+          on: { click: () => update(setRoomCount(state, cfg, t.key, entry.count - 1)) },
         }),
         h('output', {
           class: 'w-8 text-center text-lg font-medium',
@@ -477,11 +534,11 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           class: `${secondaryBtn} w-12 px-0`,
           attrs: {
             type: 'button',
-            'aria-label': `One more ${label}`,
-            ...(entry.count >= MAX_ROOMS_PER_TYPE ? { disabled: '' } : {}),
+            'aria-label': `One more: ${name}`,
+            ...(full ? { disabled: '' } : {}),
           },
           text: '+',
-          on: { click: () => update(setRoomCount(state, t.key, entry.count + 1)) },
+          on: { click: () => update(setRoomCount(state, cfg, t.key, entry.count + 1)) },
         }),
       )
       const id = `calc-size-${t.key}`
@@ -493,12 +550,12 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           h('label', {
             class: 'text-sm text-muted',
             attrs: { for: id },
-            text: `Size of each ${label}`,
+            text: `Size of each: ${name}`,
           }),
           h(
             'select',
             {
-              class: 'min-h-12 rounded-control border border-edge bg-white px-3 text-base',
+              class: field,
               attrs: { id },
               on: {
                 change: (e) =>
@@ -537,17 +594,18 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       { class: 'flex flex-col gap-6' },
       stepHeader(2, 'Which rooms?'),
       problemBox(),
+      h('p', { class: 'text-muted', text: `Up to ${max} rooms.` }),
       h('ul', { class: 'flex flex-col' }, ...rows),
       nav(1, continueBtn(3)),
     )
   }
 
-  function partChips(t: RoomType) {
+  function partChips(t: RoomType, showLegend: boolean) {
     const on = new Set(state.parts[t.key] ?? [])
     return h(
       'fieldset',
       { class: 'm-0 flex flex-col gap-3 border-0 p-0' },
-      h('legend', { class: 'mb-3 font-medium', text: t.label }),
+      h('legend', { class: showLegend ? 'mb-3 font-medium' : 'sr-only', text: t.label }),
       h(
         'div',
         { class: 'flex flex-wrap gap-2' },
@@ -572,11 +630,10 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function step3(cfg: CalculatorConfig) {
-    const kind = kindOf(state, cfg)
-    const t = typeByKey(cfg, state.roomType)
+    const kind = kindOf(state)
     let body: Child[]
     let title = 'What does the job include?'
-    if (kind === 'home' && t) {
+    if (kind === 'whole_home') {
       title = 'How much work does the home need?'
       body = [
         h(
@@ -585,7 +642,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
             class: 'm-0 flex flex-col gap-3 border-0 p-0',
             attrs: { 'aria-labelledby': 'calc-step-heading' },
           },
-          ...t.levels.map((l) =>
+          ...(cfg.home?.levels ?? []).map((l) =>
             h(
               'label',
               { class: card },
@@ -599,17 +656,18 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         ),
       ]
     } else {
+      const t = typeByKey(cfg, state.choice)
       const types =
-        kind === 'rooms'
-          ? severalTypes(cfg).filter((r) => (state.rooms[r.key]?.count ?? 0) > 0)
+        kind === 'several_rooms'
+          ? cfg.roomTypes.filter((r) => (state.rooms[r.key]?.count ?? 0) > 0)
           : t
             ? [t]
             : []
       const intro =
-        kind === 'rooms'
+        kind === 'several_rooms' || !t
           ? 'A typical job includes all of these. Tap any you don’t need.'
-          : `A typical ${t?.label.toLowerCase() ?? ''} job includes all of these. Tap any you don’t need.`
-      body = [h('p', { text: intro }), ...types.map(partChips)]
+          : `A typical ${noun(t)} job includes all of these. Tap any you don’t need.`
+      body = [h('p', { text: intro }), ...types.map((r) => partChips(r, kind === 'several_rooms'))]
     }
     const submit = h('button', {
       class: 'btn w-full sm:w-auto',
@@ -623,21 +681,16 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       stepHeader(3, title),
       problemBox(),
       ...body,
-      callError &&
-        h(
-          'div',
-          {
-            class: 'rounded-control border-2 border-ink p-4',
-            attrs: { role: 'alert', tabindex: '-1' },
-          },
-          h('p', { class: 'font-medium', text: 'We could not work out the price.' }),
-          h('p', { text: ERROR_TEXT[callError] }),
-        ),
+      callError && alertBox('We could not work out the price.', ERROR_TEXT[callError]),
       h(
         'div',
         { class: 'flex flex-col gap-3' },
         nav(2, submit),
-        h('p', { class: 'sr-only', attrs: { role: 'status' }, text: busy ? 'Working it out' : '' }),
+        h('p', {
+          class: 'sr-only',
+          attrs: { role: 'status' },
+          text: busy ? 'Working it out' : '',
+        }),
         h(
           'p',
           { class: 'text-sm text-muted' },
@@ -649,7 +702,9 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function resultView(cfg: CalculatorConfig, r: Calculation) {
-    const leftOut = r.leftOut
+    const several = kindOf(state) === 'several_rooms'
+    const withParts = r.rooms.filter((room) => room.parts.length > 0)
+    const leftOut = [...new Set([...r.rooms.flatMap((room) => room.leftOut), NEVER_COVERED])]
     return h(
       'div',
       { class: 'flex flex-col gap-8' },
@@ -682,7 +737,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           }),
         h('p', {
           attrs: { 'data-guide': '' },
-          text: `A guide price, checked ${r.checkedMonth}. It is not our price for your job: most jobs need a site visit before we can price them.`,
+          text: `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
         }),
         h('button', {
           class: `${quietLink} self-start`,
@@ -696,7 +751,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         { class: 'flex flex-col gap-3' },
         h('a', {
           class: 'btn w-full sm:w-auto sm:self-start',
-          attrs: { href: book('call', r.id ?? null), 'data-book': 'call' },
+          attrs: { href: book('call', r.id), 'data-book': 'call' },
           text: 'Talk it through: book a free call',
         }),
         r.id &&
@@ -706,31 +761,41 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           }),
         h('a', {
           class: `${quietLink} self-start`,
-          attrs: { href: book('visit', r.id ?? null), 'data-book': 'visit' },
+          attrs: { href: book('visit', r.id), 'data-book': 'visit' },
           text: 'Or book a site visit',
         }),
       ),
-      r.lines.length > 0 &&
+      withParts.length > 0 &&
         h(
           'section',
-          { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-lines' } },
+          { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-parts' } },
           h('h3', {
             class: 'text-title font-medium',
-            attrs: { id: 'calc-lines' },
-            text: 'What makes up the range',
+            attrs: { id: 'calc-parts' },
+            text: 'What each part typically costs',
           }),
-          h(
-            'dl',
-            { class: 'flex flex-col' },
-            ...r.lines.map((l) =>
-              h(
-                'div',
-                { class: 'flex justify-between gap-4 border-t border-rule py-3' },
-                h('dt', { text: l.label }),
-                h('dd', { class: 'shrink-0 text-right', text: formatRange(l.low, l.high) }),
-              ),
-            ),
-          ),
+          h('p', {
+            class: 'text-sm text-muted',
+            text: 'Each part is rounded on its own, so the parts will not add up exactly to the range.',
+          }),
+          ...(several
+            ? withParts.map((room) =>
+                h(
+                  'div',
+                  { class: 'flex flex-col gap-1 pt-2' },
+                  h(
+                    'p',
+                    { class: 'flex justify-between gap-4 font-medium' },
+                    h('span', { text: room.label }),
+                    h('span', {
+                      class: 'shrink-0',
+                      text: formatRange(room.shown.low, room.shown.high),
+                    }),
+                  ),
+                  partsList(room.parts),
+                ),
+              )
+            : withParts.map((room) => partsList(room.parts))),
         ),
       h(
         'section',
@@ -742,17 +807,16 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         }),
         h('ul', { class: 'list-disc pl-5' }, ...WHAT_MOVES_IT.map((t) => h('li', { text: t }))),
       ),
-      leftOut.length > 0 &&
-        h(
-          'section',
-          { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-left-out' } },
-          h('h3', {
-            class: 'text-title font-medium',
-            attrs: { id: 'calc-left-out' },
-            text: 'What it leaves out',
-          }),
-          h('ul', { class: 'list-disc pl-5' }, ...leftOut.map((t) => h('li', { text: t }))),
-        ),
+      h(
+        'section',
+        { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-left-out' } },
+        h('h3', {
+          class: 'text-title font-medium',
+          attrs: { id: 'calc-left-out' },
+          text: 'What it leaves out',
+        }),
+        h('ul', { class: 'list-disc pl-5' }, ...leftOut.map((t) => h('li', { text: t }))),
+      ),
       h('button', {
         class: `${quietLink} self-start`,
         attrs: { type: 'button' },
@@ -760,13 +824,12 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         on: {
           click: () => {
             result = null
-            update({ ...fromQuery(cfg, null) }, { focus: true })
+            update(emptyState(), { focus: true })
           },
         },
       }),
     )
   }
 
-  state = { step: 1, choice: null, roomType: null, size: null, rooms: {}, parts: {}, level: null }
   void load()
 }
