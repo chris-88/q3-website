@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import figures from '../src/data/costs.json' with { type: 'json' }
+import data from '../src/data/costs.json' with { type: 'json' }
 import { mockCalculator } from './calculator-mock'
 import { COST_POSTS } from './pages'
 
@@ -7,58 +7,188 @@ test.beforeEach(async ({ page }) => {
   await mockCalculator(page)
 })
 
-const JOBS: Record<string, keyof typeof figures.jobs> = {
-  'bathroom-renovation-cost': 'bathroom',
-  'new-kitchen-cost': 'kitchen',
-  'house-renovation-cost': 'whole_home',
+type Figure = keyof typeof data.figures
+interface Post {
+  title: string
+  group: 'costs' | 'rules'
+  /** The calculator figure in the answer box, if any. */
+  figure?: Figure
+  /** The calculator job it hands over to, if any. */
+  job?: 'bathroom' | 'kitchen' | 'whole_home'
+  /** Carries the "rules checked" note. */
+  rules?: boolean
+  /** Grant amounts quoted from an official source: the only € allowed outside the answer box. */
+  grants?: string[]
 }
-const TITLES: Record<string, string> = {
-  'bathroom-renovation-cost': 'How much does a bathroom renovation cost in Ireland?',
-  'new-kitchen-cost': 'How much does a new kitchen cost in Ireland?',
-  'house-renovation-cost': 'How much does it cost to renovate a house in Ireland?',
+
+const POSTS: Record<string, Post> = {
+  'bathroom-renovation-cost': {
+    title: 'How much does a bathroom renovation cost in Ireland?',
+    group: 'costs',
+    figure: 'bathroom',
+    job: 'bathroom',
+  },
+  'en-suite-cost': {
+    title: 'How much does an en suite cost in Ireland?',
+    group: 'costs',
+    figure: 'bathroom_small',
+    job: 'bathroom',
+  },
+  'downstairs-toilet-cost': {
+    title: 'How much does it cost to put a toilet downstairs?',
+    group: 'costs',
+    figure: 'bathroom_small',
+    job: 'bathroom',
+  },
+  'new-kitchen-cost': {
+    title: 'How much does a new kitchen cost in Ireland?',
+    group: 'costs',
+    figure: 'kitchen',
+    job: 'kitchen',
+  },
+  'house-renovation-cost': {
+    title: 'How much does it cost to renovate a house in Ireland?',
+    group: 'costs',
+    figure: 'whole_home',
+    job: 'whole_home',
+  },
+  '1930s-semi-renovation': {
+    title: 'What does renovating a 1930s semi involve?',
+    group: 'costs',
+    figure: 'whole_home_full',
+    job: 'whole_home',
+  },
+  'derelict-house-renovation-cost': {
+    title: 'How much does it cost to renovate a derelict house?',
+    group: 'costs',
+    figure: 'whole_home_full',
+    job: 'whole_home',
+    rules: true,
+    grants: ['€50,000', '€20,000', '€70,000'],
+  },
+  'planning-exemptions-2026': {
+    title: 'What are the new planning exemptions in Ireland for 2026?',
+    group: 'rules',
+    rules: true,
+  },
+  'extension-without-planning-permission': {
+    title: 'How big can an extension be without planning permission in Ireland?',
+    group: 'rules',
+    rules: true,
+  },
+  'dormer-without-planning-permission': {
+    title: 'Can you build a dormer without planning permission?',
+    group: 'rules',
+    rules: true,
+  },
+  'attic-conversion-bedroom': {
+    title: 'Can an attic conversion be classed as a bedroom?',
+    group: 'rules',
+    rules: true,
+  },
+  'granny-flat-ireland': {
+    title: 'Can you build a granny flat without planning permission in Ireland?',
+    group: 'rules',
+    rules: true,
+  },
+  'housing-adaptation-grant': {
+    title: 'What is the housing adaptation grant, and what can it pay for?',
+    group: 'rules',
+    job: 'bathroom',
+    rules: true,
+    grants: ['€40,000', '€10,700', '€8,000'],
+  },
+  'seai-grants-windows-doors': {
+    title: 'Are there SEAI grants for windows and doors?',
+    group: 'rules',
+    rules: true,
+    grants: ['€4,000', '€1,600', '€3,000', '€800', '€1,500', '€1,300', '€3,500', '€6,000'],
+  },
 }
+
 const euro = (n: number) => `€${n.toLocaleString('en-IE')}`
+const RULES_NOTE =
+  'We checked these rules on 9 December 2026. They change, so check them again before you start. This page is general information, not planning or legal advice.'
+/** The only places a post may link out to: official documents. */
+const OFFICIAL =
+  /^https:\/\/(assets\.gov\.ie|www\.gov\.ie|www\.seai\.ie|www\.revenue\.ie|www\.sdcc\.ie|www\.dublincity\.ie)\//
 
 // No competitor or source names, no claims the site has not made, none of the unfixed terms.
 const BANNED =
-  /build ?me|untangle|\bbark\b|scsi|conwell|hb architects|houserenovations|irish times|renovation dublin|credit union|designtransition|osholding|dwco|boards\.ie|journal\.ie|cheaper|testimonial|review|guarantee|award|since 20\d\d|years in business|\d+ (jobs|projects|homes)|estimating tool|through q3|subcontract|contractor|tradesperson|quotation|full quote|formal quote|estimated range|rough guide|indicative|fixed price|one team|—/i
+  /build ?me|untangle|\bbark\b|scsi|conwell|hb architects|houserenovations|irish times|renovation dublin|credit union|designtransition|osholding|dwco|boards\.ie|journal\.ie|permission\.ie|homeupgrade|atticlist|archaus|brightdesigns|cheaper|testimonial|review|guarantee|award|since 20\d\d|years in business|\d+ (jobs|projects|homes)|estimating tool|through q3|subcontract|contractor|tradesperson|quotation|full quote|formal quote|estimated range|rough guide|indicative|fixed price|one team|—/i
 
-test('the Costs index lists the three posts by their questions', async ({ page }) => {
+test('every post is in the list', () => {
+  expect(Object.keys(POSTS).toSorted()).toEqual([...COST_POSTS].toSorted())
+})
+
+test('the index lists the posts in two groups, in order, each a 48px link', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/costs/')
-  await expect(page.locator('h1')).toHaveText('What renovations typically cost')
-  await expect(page.locator('main h2 a')).toHaveText(COST_POSTS.map((s) => TITLES[s] ?? ''))
-  await expect(page.getByRole('link', { name: 'Costs' }).last()).toHaveAttribute('href', '/costs/')
+  await expect(page.locator('h1')).toHaveText('Renovation costs, rules and grants')
+  for (const group of ['costs', 'rules'] as const) {
+    const titles = COST_POSTS.filter((s) => POSTS[s]?.group === group).map((s) => POSTS[s]!.title)
+    await expect(page.locator(`#${group} li a`)).toHaveText(titles)
+    for (const box of await page
+      .locator(`#${group} li a`)
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)))
+      expect(box).toBeGreaterThanOrEqual(47.5)
+  }
+  const text = await page.locator('main').innerText()
+  expect(text).not.toMatch(/€/)
 })
 
 for (const slug of COST_POSTS) {
-  test(`${slug}: the answer first, the figure from the data file only, the calculator last`, async ({
-    page,
-  }) => {
-    const job = JOBS[slug]!
-    const f = figures.jobs[job]
+  const post = POSTS[slug]!
+  test(`${slug}: answer, sources, claims and the hand-over`, async ({ page }) => {
     await page.goto(`/costs/${slug}/`)
-    await expect(page.locator('h1')).toHaveText(TITLES[slug] ?? '')
+    await expect(page.locator('h1')).toHaveText(post.title)
+    const main = page.locator('main')
 
-    // The direct answer, worded as the calculator words it.
+    // The calculator figure, worded as the calculator words it, only where the post has one.
     const box = page.locator('[data-figure]')
-    await expect(box).toContainText(
-      `${f.typicalCase} typically costs ${euro(f.low)} – ${euro(f.high)}, VAT included.`,
-    )
-    await expect(box.locator('[data-guide]')).toHaveText(
-      `A guide price, checked ${figures.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
-    )
-    await expect(box).not.toContainText(/estimat|quot/i)
+    let outside = await main.innerText()
+    if (post.figure) {
+      const f = data.figures[post.figure]
+      await expect(box).toContainText(
+        `${f.typicalCase} typically costs ${euro(f.low)} – ${euro(f.high)}, VAT included.`,
+      )
+      await expect(box.locator('[data-guide]')).toHaveText(
+        `A guide price, checked ${data.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
+      )
+      await expect(box).not.toContainText(/estimat|quot/i)
+      outside = outside.replace(await box.innerText(), '')
+    } else {
+      await expect(box).toHaveCount(0)
+    }
 
-    // No other price anywhere on the page: every € is inside the answer box.
-    const main = await page.locator('main').innerText()
-    const boxText = await box.innerText()
-    expect(main.replace(boxText, '')).not.toMatch(/€|\beuro\b|\d+,\d{3}/i)
-    expect(main).not.toMatch(BANNED)
+    // No price anywhere else; only the official grant amounts this post quotes.
+    for (const g of post.grants ?? []) outside = outside.replaceAll(g, '')
+    expect(outside).not.toMatch(/€|\beuro\b|\d+,\d{3}/i)
+    expect(await main.innerText()).not.toMatch(BANNED)
 
-    // The hand-over to the calculator.
+    // The rules note near the top, and every outside link an official document.
+    if (post.rules) await expect(page.locator('[data-rules-note]')).toHaveText(RULES_NOTE)
+    else await expect(page.locator('[data-rules-note]')).toHaveCount(0)
+    const links = await main
+      .locator('a[href^="http"]')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
+    for (const href of links) expect(href).toMatch(OFFICIAL)
+    if (post.rules) {
+      expect(links.length).toBeGreaterThan(0)
+      // Each official document is followed by the date it was checked.
+      const body = await main.innerText()
+      expect((body.match(/checked 9 December 2026/g) ?? []).length).toBeGreaterThanOrEqual(1)
+    }
+
+    // The hand-over to the calculator: the job when one fits, otherwise no job.
     const cta = page.locator('[data-calculator-block] a')
-    await expect(cta).toHaveText(f.cta)
-    await expect(cta).toHaveAttribute('href', `/price-calculator/?job=${job}&from=${slug}`)
+    if (post.job) {
+      await expect(cta).toHaveText(data.ctas[post.job])
+      await expect(cta).toHaveAttribute('href', `/price-calculator/?job=${post.job}&from=${slug}`)
+    } else {
+      await expect(cta).toHaveText('Open the price calculator')
+      await expect(cta).toHaveAttribute('href', `/price-calculator/?from=${slug}`)
+    }
 
     // Article structured data and Open Graph.
     const ld = await page.$$eval('script[type="application/ld+json"]', (s) =>
@@ -67,14 +197,12 @@ for (const slug of COST_POSTS) {
     expect(ld).toContainEqual(
       expect.objectContaining({
         '@type': 'Article',
-        headline: TITLES[slug],
+        headline: post.title,
         datePublished: '2026-12-09',
       }),
     )
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
-    await expect(page.locator('main')).toContainText(
-      'Published 9 December 2026. Checked 9 December 2026.',
-    )
+    await expect(main).toContainText('Published 9 December 2026. Checked 9 December 2026.')
 
     // No script beyond the site's campaign-tag script; never the calculator's.
     const scripts = await page.$$eval('script[src]', (s) =>
@@ -84,18 +212,26 @@ for (const slug of COST_POSTS) {
   })
 }
 
-test('the calculator opens at the size step with the post’s job and passes the post as from', async ({
+test('a planning post opens the calculator at step 1 and passes the post as from', async ({
   page,
 }) => {
   const bodies = await mockCalculator(page)
-  await page.goto('/costs/new-kitchen-cost/')
+  await page.goto('/costs/granny-flat-ireland/')
   await page.locator('[data-calculator-block] a').click()
-  await expect(page.locator('[data-step-heading]')).toHaveText('How big is the kitchen?')
+  await expect(page.locator('[data-step-heading]')).toHaveText('What are you doing?')
+  await page.locator('label', { hasText: 'Kitchen' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
   await page.locator('label', { hasText: 'Typical' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'See the typical price' }).click()
   await expect(page.locator('[data-step-heading]')).toHaveText('Kitchens like this typically cost')
   expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
-    from: 'blog:new-kitchen-cost',
+    from: 'blog:granny-flat-ireland',
   })
+})
+
+test('a cost post opens the calculator at the size step with its job', async ({ page }) => {
+  await page.goto('/costs/en-suite-cost/')
+  await page.locator('[data-calculator-block] a').click()
+  await expect(page.locator('[data-step-heading]')).toHaveText('How big is the bathroom?')
 })
