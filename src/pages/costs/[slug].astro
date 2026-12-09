@@ -60,8 +60,7 @@ const jsonLd = {
         <Content />
       </div>
       <p class="text-sm text-muted">
-        Published <time datetime={day(published)}>{longDay(published)}</time>. Checked
-        <time datetime={day(checked)}>{longDay(checked)}</time>.
+        {`Published ${longDay(published)}. Checked ${longDay(checked)}.`}
       </p>
     </div>
 

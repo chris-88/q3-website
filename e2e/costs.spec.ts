@@ -72,6 +72,9 @@ for (const slug of COST_POSTS) {
       }),
     )
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
+    await expect(page.locator('main')).toContainText(
+      'Published 9 December 2026. Checked 9 December 2026.',
+    )
 
     // No script beyond the site's campaign-tag script; never the calculator's.
     const scripts = await page.$$eval('script[src]', (s) =>
