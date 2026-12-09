@@ -190,3 +190,31 @@
   [data-audience]:not([data-audience='Workplaces']) {
   display: none;
 }
+
+/* Costs posts: Markdown bodies in the site's type, with visible lists and underlined links. */
+.post h2 {
+  margin-top: 1.5rem;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 500;
+}
+.post ul,
+.post ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+.post ul {
+  list-style: disc;
+}
+.post ol {
+  list-style: decimal;
+}
+.post strong {
+  font-weight: 500;
+}
+.post a {
+  color: var(--color-ink);
+  text-decoration: underline;
+}

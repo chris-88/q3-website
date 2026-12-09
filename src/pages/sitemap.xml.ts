@@ -1,19 +1,26 @@
 import type { APIRoute } from 'astro'
+import { getCollection } from 'astro:content'
+import { byJob, costsPath } from '../lib/costs'
 import { projectPath, projects } from '../lib/projects'
 
 /** Every public page, for search engines. The 404 page is left out. */
-export const sitePaths = (): string[] => [
-  '/',
-  '/our-work/',
-  ...projects.map(projectPath),
-  '/price-calculator/',
-  '/for-trades/',
-  '/privacy/',
-]
+export async function sitePaths(): Promise<string[]> {
+  const posts = (await getCollection('costs')).toSorted(byJob)
+  return [
+    '/',
+    '/our-work/',
+    ...projects.map(projectPath),
+    '/costs/',
+    ...posts.map((p) => costsPath(p.data.slug)),
+    '/price-calculator/',
+    '/for-trades/',
+    '/privacy/',
+  ]
+}
 
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site }) => {
   const base = site ?? new URL('https://q3interiors.ie')
-  const urls = sitePaths()
+  const urls = (await sitePaths())
     .map((p) => `  <url><loc>${new URL(p, base).toString()}</loc></url>`)
     .join('\n')
   const body = `<?xml version="1.0" encoding="UTF-8"?>

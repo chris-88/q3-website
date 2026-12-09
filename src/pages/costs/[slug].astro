@@ -1,0 +1,84 @@
+---
+import { getCollection, render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import { calculatorHref, costsPath, figureFor } from '../../lib/costs'
+
+export async function getStaticPaths() {
+  const posts = await getCollection('costs')
+  return posts.map((post) => ({ params: { slug: post.data.slug }, props: { post } }))
+}
+
+const { post } = Astro.props
+const { title, description, published, checked, job, slug } = post.data
+const { Content } = await render(post)
+const figure = figureFor(job)
+const site = Astro.site ?? new URL('https://q3interiors.ie')
+const url = new URL(costsPath(slug), site).toString()
+const day = (d: Date) => d.toISOString().slice(0, 10)
+const longDay = (d: Date) =>
+  d.toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  datePublished: day(published),
+  dateModified: day(checked),
+  mainEntityOfPage: url,
+  url,
+  author: { '@type': 'Organization', name: 'Q3 Interiors', url: new URL('/', site).toString() },
+  publisher: {
+    '@type': 'Organization',
+    name: 'Q3 Interiors',
+    logo: { '@type': 'ImageObject', url: new URL('/brand/q3-full-black.svg', site).toString() },
+  },
+  image: new URL('/og/q3-og.png', site).toString(),
+}
+---
+
+<Base title={title} description={description} ogType="article" jsonLd={jsonLd} bookHref="/#book">
+  <article class="mx-auto max-w-page px-6 pt-6 pb-16 md:px-10 md:pt-10 md:pb-24">
+    <div class="flex max-w-prose flex-col gap-6">
+      <p>
+        <a href="/costs/" class="inline-flex min-h-12 items-center gap-2 text-ink underline">
+          <span aria-hidden="true">←</span> Costs
+        </a>
+      </p>
+      <h1 class="text-section font-medium tracking-tight md:text-display">{title}</h1>
+      <div class="flex flex-col gap-2 rounded-control border-2 border-ink p-5" data-figure>
+        <p class="text-lg">
+          {figure.typicalCase} typically costs <strong class="font-medium">{figure.range}</strong>,
+          VAT included.
+        </p>
+        <p class="text-muted" data-guide>
+          A guide price, checked {figure.checkedLabel}. It is not our price for your job: most jobs
+          need a site visit before we can price them.
+        </p>
+      </div>
+      <div class="post flex flex-col gap-4">
+        <Content />
+      </div>
+      <p class="text-sm text-muted">
+        Published <time datetime={day(published)}>{longDay(published)}</time>. Checked
+        <time datetime={day(checked)}>{longDay(checked)}</time>.
+      </p>
+    </div>
+
+    <section
+      class="mt-12 max-w-prose rounded-control bg-soft p-6 md:mt-16 md:p-8"
+      aria-labelledby="price-yours"
+      data-calculator-block
+    >
+      <h2 id="price-yours" class="text-title font-medium">
+        Price your own job
+      </h2>
+      <p class="mt-2 mb-5 text-muted">
+        Three short questions. We don't ask for your name or number to show it.
+      </p>
+      <a href={calculatorHref(job, slug)} class="btn">
+        {figure.cta}
+      </a>
+    </section>
+  </article>
+</Base>
