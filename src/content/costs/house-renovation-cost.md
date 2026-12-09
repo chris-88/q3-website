@@ -5,7 +5,7 @@ slug: house-renovation-cost
 published: 2026-12-09
 checked: 2026-12-09
 group: costs
-order: 5
+order: 9
 figure: whole_home
 job: whole_home
 ---
@@ -34,12 +34,12 @@ A light refresh of a home costs a fraction of a full renovation of the same home
 
 The calculator's range is a price per square metre of floor area for the level you choose. It does not cover:
 
-- extensions and attic conversions, which need planning and structural questions a short calculator cannot ask;
+- extensions and attic conversions, which the calculator prices as their own jobs;
 - structural work, such as taking down or moving a wall;
 - planning and design fees;
 - furniture, and anything else not in the level you choose.
 
-If your job is one or two rooms rather than the whole house, the calculator also prices a bathroom, a kitchen, another room, or several rooms together.
+If your job is one or two rooms rather than the whole house, the calculator also prices a bathroom, a kitchen, another room, an extension, an attic or garage conversion, or several of these together.
 
 ## How we price a real home
 

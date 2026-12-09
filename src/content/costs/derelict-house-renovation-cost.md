@@ -5,7 +5,7 @@ slug: derelict-house-renovation-cost
 published: 2026-12-09
 checked: 2026-12-09
 group: costs
-order: 7
+order: 11
 figure: whole_home_full
 job: whole_home
 rulesChecked: 2026-12-09
@@ -47,7 +47,7 @@ The scheme has conditions beyond these, and how and when to apply matters. Read 
 
 ## What the figure leaves out
 
-The calculator's range is a price per square metre of floor area for a full renovation. It does not cover roof replacement, structural repairs, extensions, attic conversions, new service connections, site clearance, planning and design fees, or furniture. In a derelict house these can be a large part of the job.
+The calculator's range is a price per square metre of floor area for a full renovation. It does not cover roof replacement, structural repairs, extensions or attic conversions (the calculator prices those as their own jobs), new service connections, site clearance, planning and design fees, or furniture. In a derelict house these can be a large part of the job.
 
 ## How we price a real house
 
