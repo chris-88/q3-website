@@ -52,4 +52,6 @@ It helps to have answers to these:
 - Who will prepare the drawings and the Commencement Notice?
 - Can it be started and finished before 31 December 2030?
 
+We build garden dwellings. If you are planning one, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
+
 The price calculator does not price garden buildings. If you are also renovating rooms in the main house, it shows what they typically cost.

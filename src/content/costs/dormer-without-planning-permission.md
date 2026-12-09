@@ -56,4 +56,4 @@ It helps to know:
 - what the attic room will be used for;
 - whether your house is a protected structure.
 
-We convert attics. If you are planning one, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
+We build dormers and convert attics. If you are planning a dormer, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.

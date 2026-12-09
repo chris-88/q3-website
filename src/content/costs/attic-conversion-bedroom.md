@@ -43,4 +43,4 @@ Before you sell, or before you rely on the attic as a bedroom:
 
 Decide early what the room is for. If it is to be slept in, build it to that standard from the start: the stairs, the escape window or rooflight and the alarms are far easier to get right before the room is finished than after.
 
-We convert attics. If you are planning one, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
+We convert attics and build dormers. If you are planning a conversion, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
