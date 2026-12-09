@@ -67,3 +67,28 @@ describe('bookingLink', () => {
     }
   })
 })
+
+describe('bookingLink from the price calculator', () => {
+  const tags = 'utm_source=q3website&utm_medium=referral&utm_content=calculator'
+  it('adds the project type and the calculation id', () => {
+    expect(
+      bookingLink('call', 'calculator', undefined, { projectType: 'Bathroom', calc: 'abc123' }),
+    ).toBe(
+      `https://book.q3interiors.ie/?appointment=call&project_type=Bathroom&calc=abc123&${tags}`,
+    )
+    expect(
+      bookingLink('visit', 'calculator', undefined, {
+        projectType: 'Whole home renovation',
+        calc: 'abc123',
+      }),
+    ).toBe(
+      `https://book.q3interiors.ie/?appointment=visit&project_type=Whole%20home%20renovation&calc=abc123&${tags}`,
+    )
+  })
+
+  it('leaves out what it does not have', () => {
+    expect(bookingLink('call', 'calculator', undefined, { projectType: null, calc: null })).toBe(
+      `https://book.q3interiors.ie/?appointment=call&${tags}`,
+    )
+  })
+})
