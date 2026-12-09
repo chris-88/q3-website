@@ -1,7 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { CALCULATOR_HOST, CALCULATOR_PATH, mockCalculator } from './calculator-mock'
 import { BOOKING, HOMEOWNER_PAGES, PAGES, PROJECT_LINKS, bookingHrefs, site, slugs } from './pages'
+
+// The calculator page calls the booking backend; every test here gets the stub, never the real one.
+test.beforeEach(async ({ page }) => {
+  await mockCalculator(page)
+})
 
 test.describe('every page', () => {
   for (const path of PAGES) {
@@ -373,10 +379,18 @@ test.describe('privacy', () => {
     page,
     context,
   }) => {
+    // One exception: the price calculator page may call the booking backend's calculator
+    // function, and only that page, only that host and path.
     const offsite: string[] = []
     page.on('request', (r) => {
       const u = new URL(r.url())
-      if (u.protocol !== 'data:' && u.hostname !== '127.0.0.1') offsite.push(r.url())
+      if (u.protocol === 'data:' || u.hostname === '127.0.0.1') return
+      const from = new URL(page.url()).pathname
+      const allowed =
+        from === '/price-calculator/' &&
+        u.hostname === CALCULATOR_HOST &&
+        u.pathname === CALCULATOR_PATH
+      if (!allowed) offsite.push(`${from} -> ${r.url()}`)
     })
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 })
