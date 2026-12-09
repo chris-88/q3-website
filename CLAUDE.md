@@ -6,7 +6,7 @@ Guidance for the agent working on this repo. Read it fully before changing anyth
 
 The public website of Q3 Interiors at `https://q3interiors.ie`: a Dublin renovation and fit-out business: the person who visits runs the job and brings in the trades it needs. It shows the work and sends homeowners to the booking site, `https://book.q3interiors.ie` (repo `chris-88/q3-interiors`), for a free 20-minute phone call or a free 60-minute site visit. It replaces the old site at the same domain.
 
-Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Added 2026-11-30: `/for-trades/`, offering the estimating tool (`https://est.q3interiors.ie`, repo `chris-88/q3-estimates`). Static pre-rendered HTML; the only JavaScript is the small campaign-tag script below.
+Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Added 2026-11-30: `/for-trades/`, offering the estimating tool (`https://est.q3interiors.ie`, repo `chris-88/q3-estimates`). Added 2026-12-09: `/price-calculator/`, the site's one interactive page (see "Price calculator"). Every other page is static pre-rendered HTML whose only JavaScript is the small campaign-tag script below.
 
 | Concern     | Choice                                                                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Why Astro: real HTML files at real URLs (search engines must find each project),
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test` pass; after `npm run build`, `npm run test:e2e` passes.
 - Every word follows the tone of voice (below). No new claim the business has not made.
 - Mobile first: 24px side gutters, 48px targets, visible focus, reduced motion respected, no horizontal scroll at 320px.
-- No request to any other host at runtime (the e2e test fails on one). No cookies, no analytics, no storage.
+- No request to any other host at runtime, with one exception: `/price-calculator/` may call the booking backend's `calculator` function (`api.chrisquinn.ie`, that path only). The e2e test fails on any other. No cookies, no analytics, no device storage on any page, the calculator included.
 - Conventional commits, one concern each. Push to `main` deploys (rolling deploy is authorised).
 
 ## Booking link contract
@@ -33,13 +33,14 @@ Why Astro: real HTML files at real URLs (search engines must find each project),
 Every link into booking is built by `bookingLink()` in `src/lib/booking.ts`; the base URL is the one constant `BOOKING_BASE_URL`. The booking side documents the same contract in `chris-88/q3-interiors` `docs/website-links.md`.
 
 ```text
-https://book.q3interiors.ie/?appointment=<call|visit>[&inspiration=<slug>][&project_type=<label>]&utm_source=q3website&utm_medium=referral&utm_content=<page>
+https://book.q3interiors.ie/?appointment=<call|visit>[&inspiration=<slug>][&project_type=<label>][&calc=<id>]&utm_source=q3website&utm_medium=referral&utm_content=<page>
 ```
 
 - Parameters in the real query string, never after a `#`. Same tab.
 - Home and gallery: `appointment` only (plus the tags). Project pages: `inspiration=<slug>` always, and `project_type` when the project's `suggestedProjectType` is set (Kitchen for fairview, Bathroom for castleknock and fitzwilliam-bathroom, `Workplace fit-out` for fitzwilliam-office). Spaces are encoded `%20`.
 - Campaign tags: every booking link carries the website's own tags by default, `utm_source=q3website&utm_medium=referral&utm_content=<page>` where page is `home`, `our-work` or the project slug, so website visits can be told apart in the booking report. If the visitor arrived with any of `utm_source, utm_medium, utm_campaign, utm_content, utm_term` on the page URL, the inline script (`src/lib/campaign.ts`, loaded from `Base.astro`) removes the defaults from booking links and puts the visitor's tags there unchanged, and adds them to internal links so they survive page to page (a tag already on an internal link wins). Without JavaScript the links still work with the defaults.
-- Never put anything else in a link: no click ids, names, contact details or free text.
+- From the price calculator (`utm_content=calculator`): `project_type` from the job (the exact `project_type_label` the backend's config gives for the room type, whole home or several rooms) and `calc=<id>`, the UUID `calculate` returned (left out when none came back; the booking side ignores an unknown id, per its `docs/website-links.md`). The call is the filled button, "Or book a site visit" the quieter link; both carry the same parameters. These links are built in the browser, so the calculator applies the campaign rule itself (`withCampaign`).
+- Never put anything else in a link: no click ids, names, contact details or free text, never the answers or the figure.
 
 ## Adding or changing a project
 
@@ -52,7 +53,20 @@ Replacing a photo with a better original: overwrite the file, update its `width`
 
 ## What the site leaves out, and why
 
-Not built and not mentioned anywhere on the site: the bathroom planner, prices or price ranges for homeowners, example progress updates, and anything about working with or through Q3 as a trade (no work offers, no rates, no calculator, no interest form). Each needs Q3's approval of the prices, capacity and process behind it first (decision 2026-11-26-q3-website-phase-1). The design screens' "Homeowners" / "Contractors" items were left out for the same reason. The e2e "phase 1 scope" test checks every homeowner page.
+Not built and not mentioned anywhere on the site: the bathroom planner, Q3's own prices for a job (the price calculator shows a guide range from the backend, never Q3's price), example progress updates, and anything about working with or through Q3 as a trade (no work offers, no rates, no calculator, no interest form). Each needs Q3's approval of the prices, capacity and process behind it first (decision 2026-11-26-q3-website-phase-1). The design screens' "Homeowners" / "Contractors" items were left out for the same reason. The e2e "phase 1 scope" test checks every homeowner page.
+
+## Price calculator (decision 2026-12-09)
+
+`/price-calculator/` (menu name "Price calculator"; linked from the footer and a block on the home page) asks three short questions (the job, its size, what it includes or, for a whole home, how much work) and shows the range jobs like it typically cost. Brief: vault `q3-price-calculator-brief` (the "Approved by Chris" section and contract v1 govern); design: `q3-ux-review-11-price-calculator`.
+
+- **No rates on the website.** The page draws itself from the backend's `config` and gets every figure from `calculate`, both through the one function `https://api.chrisquinn.ie/q3-interiors/functions/v1/calculator` (`src/lib/calculator/api.ts`, with the public anon key baked in at build from `Q3_API_ANON_KEY`). The backend owns the contract: `chris-88/q3-interiors` `docs/calculator.md`. `src/lib/calculator/contract.ts` is the page's tolerant reading of it.
+- **Contract v1** (`docs/calculator.md`): one POST with `{"action":"config"|"calculate"}`, the anon key as `apikey` and `Authorization: Bearer`; allowed origins are `https://q3interiors.ie` and `127.0.0.1`/`localhost` on any port. Jobs `one_room`, `several_rooms` (up to `max_rooms`, 8) and `whole_home` (a level and a floor area, sent as `home`). `calculate` carries the config `version`, `from` (`calculator` or `blog:<slug>`) and `utm` (the page's tags, or the website's own `q3website`/`referral`/`calculator` when there are none). Errors: 422 `invalid` or `unknown_option` (the page reloads config and keeps what still fits), 429 ("Please try again in a while."), 413 and 500.
+- **Tolerant by design.** Room types, sizes, parts and levels come from config, in its order; anything without what the page needs is left out one item at a time, a newer field is ignored. The industry range is shown, quietly under the range ("Industry average for the same job: …"), only when the response carries one (it does not while the comparison switch is off). A failed or slow call shows a plain message, keeps the answers and offers Try again; a config that cannot load still offers a call.
+- **The parts are not a sum.** Each part's figure is rounded to €50 on its own, so the result shows them under "What each part typically costs" with "Each part is rounded on its own, so the parts will not add up exactly to the range." Never present them as adding up.
+- **State** is pure (`src/lib/calculator/state.ts`, unit-tested); the DOM is drawn by `src/lib/calculator/page.ts` from native radios, checkboxes, buttons and a select, with focus moved to each step's heading and to the result. Nothing is stored on the device: no cookie, no localStorage, no sessionStorage (e2e checks).
+- `?job=<key>` (a room type key, `several_rooms` or `whole_home`) opens at the size step with that job chosen (unknown: step 1); `&from=<slug>` goes into `calculate` as `blog:<slug>` (a clean slug of at most 60, else `calculator`), and the page's campaign tags as `utm`.
+- **Wording fixed by the brief.** Under "See the typical price": "We save your answers and the range we show, without your name. If you book a call, we'll see them." with a link to `/privacy/#calculator`. Result heading "<Plural> like this typically cost" ("Rooms like these typically cost" for several rooms). Under the range: "A guide price, checked <month>. It is not our price for your job: most jobs need a site visit before we can price them." The calculator's figure is never called an estimate or a quote (e2e checks every state). "We'll see the range you saw here, so you won't need to explain it again." shows only when the calculation was recorded (an id came back).
+- **e2e** stubs the function (`e2e/calculator-mock.ts`, fixture `src/lib/calculator/fixture.ts`, test values only) for every test, so tests never write to the real database.
 
 ## For trades (decision 2026-11-30)
 

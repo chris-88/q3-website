@@ -2,7 +2,7 @@
  * The one place a link into the booking site is built. The contract (agreed with the booking
  * site, chris-88/q3-interiors docs/website-links.md):
  *
- *   https://book.q3interiors.ie/?appointment=<call|visit>[&inspiration=<slug>][&project_type=<label>]
+ *   https://book.q3interiors.ie/?appointment=<call|visit>[&inspiration=<slug>][&project_type=<label>][&calc=<id>]
  *     &utm_source=q3website&utm_medium=referral&utm_content=<page>
  *
  * Parameters live in the real query string, never after a hash. Every link carries campaign
@@ -27,15 +27,27 @@ export interface BookingContext {
   suggestedProjectType: string | null
 }
 
+/** From the price calculator: the job's booking label and the saved calculation's id. */
+export interface CalculatorContext {
+  projectType: string | null
+  /** The opaque id `calculate` returned; null when the calculation was not recorded. */
+  calc: string | null
+}
+
 export function bookingLink(
   appointment: Appointment,
   page: LinkPage,
   project?: BookingContext,
+  calculator?: CalculatorContext,
 ): string {
   const params: [string, string][] = [['appointment', appointment]]
   if (project) {
     params.push(['inspiration', project.slug])
     if (project.suggestedProjectType) params.push(['project_type', project.suggestedProjectType])
+  }
+  if (calculator) {
+    if (calculator.projectType) params.push(['project_type', calculator.projectType])
+    if (calculator.calc) params.push(['calc', calculator.calc])
   }
   params.push(
     ['utm_source', WEBSITE_CAMPAIGN.utm_source],

@@ -6,6 +6,7 @@ export const sitePaths = (): string[] => [
   '/',
   '/our-work/',
   ...projects.map(projectPath),
+  '/price-calculator/',
   '/for-trades/',
   '/privacy/',
 ]

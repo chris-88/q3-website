@@ -6,6 +6,7 @@ export const PAGES = [
   '/',
   '/our-work/',
   ...slugs.map((s) => `/our-work/${s}/`),
+  '/price-calculator/',
   '/for-trades/',
   '/privacy/',
 ] as const

@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro'
+import { bookingLink } from '../lib/booking'
+
+// The site's one interactive page. It draws itself from the booking backend's `calculator`
+// function (`config`) and gets every figure from it (`calculate`); it holds no rates. The anon key
+// is public (the same one the booking site ships) and is only read here.
+const apiUrl = process.env.Q3_API_URL ?? ''
+const anonKey = process.env.Q3_API_ANON_KEY ?? ''
+const fallbackCall = bookingLink('call', 'calculator')
+---
+
+<Base
+  title="Price calculator"
+  description="See what jobs like yours typically cost: a bathroom, a kitchen, several rooms or a whole home. Three short questions; we don't ask for your name or number."
+  bookHref="/#book"
+>
+  <section class="mx-auto max-w-page px-6 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
+    <div class="flex max-w-[40rem] flex-col gap-8">
+      <div class="flex flex-col gap-4">
+        <p class="eyebrow">Price calculator</p>
+        <h1 class="text-display font-medium tracking-tight">What does a job like yours cost?</h1>
+        <p class="text-muted">
+          Three short questions, then what jobs like yours typically cost. We don't ask for your
+          name or number to show it.
+        </p>
+      </div>
+      <div data-calculator data-api={apiUrl} data-key={anonKey} aria-live="polite">
+        <noscript>
+          <p>
+            The price calculator needs JavaScript switched on. You can still
+            <a class="underline" href={fallbackCall}>
+              book a free call
+            </a>{' '}
+            and talk it through.
+          </p>
+        </noscript>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { createClient } from '../lib/calculator/api'
+  import { runCalculator } from '../lib/calculator/page'
+
+  const root = document.querySelector<HTMLElement>('[data-calculator]')
+  if (root) {
+    runCalculator({
+      root,
+      client: createClient({ baseUrl: root.dataset.api ?? '', anonKey: root.dataset.key ?? '' }),
+      location: window.location,
+    })
+  }
+</script>

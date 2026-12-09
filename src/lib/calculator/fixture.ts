@@ -1,0 +1,283 @@
+/**
+ * Test data only (unit and e2e): the live `config` of 2026-12-09 (contract v1,
+ * chris-88/q3-interiors docs/calculator.md) plus things a newer backend might send, which the page
+ * must leave out or ignore; and a `calculate` response with test figures. The live page only ever
+ * shows what the backend returns.
+ */
+export const fixtureConfig = {
+  version: 1,
+  checked_month: '2026-12',
+  checked_label: 'December 2026',
+  jobs: [
+    {
+      key: 'one_room',
+      label: 'One room',
+    },
+    {
+      key: 'several_rooms',
+      label: 'Several rooms',
+      max_rooms: 8,
+    },
+    {
+      key: 'whole_home',
+      label: 'Whole home renovation',
+    },
+    {
+      key: 'extension',
+      label: 'Extension',
+    },
+  ],
+  room_types: [
+    {
+      key: 'bathroom',
+      label: 'Bathroom',
+      hint: 'Also an en suite or a downstairs toilet',
+      project_type_label: 'Bathroom',
+      min_m2: 1,
+      max_m2: 30,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 3,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 5,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 8,
+        },
+      ],
+      parts: [
+        {
+          key: 'strip_out',
+          label: 'Strip out the old room',
+          default_on: true,
+        },
+        {
+          key: 'plumbing',
+          label: 'Plumbing',
+          default_on: true,
+        },
+        {
+          key: 'suite',
+          label: 'New suite and fittings',
+          default_on: true,
+        },
+        {
+          key: 'electrics',
+          label: 'Electrics and lighting',
+          default_on: true,
+        },
+        {
+          key: 'wall_tiles',
+          label: 'Wall tiles',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
+        {
+          key: 'plaster_paint',
+          label: 'Plaster, paint and making good',
+          default_on: true,
+        },
+        {
+          label: 'Part with no key',
+          default_on: true,
+        },
+      ],
+      always_left_out: [],
+      some_new_field: {
+        x: 1,
+      },
+    },
+    {
+      key: 'kitchen',
+      label: 'Kitchen',
+      hint: null,
+      project_type_label: 'Kitchen',
+      min_m2: 3,
+      max_m2: 60,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 7,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 12,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 20,
+        },
+      ],
+      parts: [
+        {
+          key: 'strip_out',
+          label: 'Strip out the old kitchen',
+          default_on: true,
+        },
+        {
+          key: 'units',
+          label: 'Units, worktops and fitting',
+          default_on: true,
+        },
+        {
+          key: 'plumbing_electrics',
+          label: 'Plumbing and electrics',
+          default_on: true,
+        },
+        {
+          key: 'splashback',
+          label: 'Splashback and wall tiles',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
+        {
+          key: 'plaster_paint',
+          label: 'Plaster and paint',
+          default_on: true,
+        },
+      ],
+      always_left_out: ['Appliances'],
+    },
+    {
+      key: 'other_room',
+      label: 'Another room',
+      hint: 'Bedroom, living room, utility, hall and stairs',
+      project_type_label: 'Something else',
+      min_m2: 3,
+      max_m2: 80,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 9,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 14,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 22,
+        },
+      ],
+      parts: [
+        {
+          key: 'plaster',
+          label: 'Plaster skim',
+          default_on: true,
+        },
+        {
+          key: 'paint',
+          label: 'Paint',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
+      ],
+      always_left_out: ['Fitted wardrobes and other fitted furniture'],
+    },
+    {
+      key: 'garage',
+      label: 'Garage conversion',
+      sizes: [],
+      parts: [],
+      always_left_out: [],
+    },
+    {
+      label: 'No key',
+    },
+    'not an object',
+  ],
+  whole_home: {
+    label: 'Whole home renovation',
+    project_type_label: 'Whole home renovation',
+    min_m2: 20,
+    max_m2: 600,
+    levels: [
+      {
+        key: 'light',
+        label: 'Light refresh',
+        hint: 'Paint, floors, small repairs',
+      },
+      {
+        key: 'mid',
+        label: 'Mid',
+        hint: 'New kitchen and bathrooms, floors, decoration',
+      },
+      {
+        key: 'full',
+        label: 'Full',
+        hint: 'Rewire, replumb, insulation, windows as well',
+      },
+    ],
+  },
+  several_rooms_project_type_label: 'Several rooms',
+  new_top_level: true,
+}
+
+export const fixtureCalculation = {
+  id: '6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b',
+  version: 1,
+  checked_month: '2026-12',
+  checked_label: 'December 2026',
+  shown: {
+    low_eur: 9000,
+    high_eur: 13000,
+  },
+  rooms: [
+    {
+      type: 'bathroom',
+      label: 'Bathroom',
+      m2: 5,
+      size: 'typical',
+      shown: {
+        low_eur: 9000,
+        high_eur: 13000,
+      },
+      parts: [
+        {
+          key: 'strip_out',
+          label: 'Strip out the old room',
+          low_eur: 650,
+          high_eur: 850,
+        },
+        {
+          key: 'plumbing',
+          label: 'Plumbing',
+          low_eur: 1350,
+          high_eur: 1900,
+        },
+        {
+          key: 'suite',
+          label: 'New suite and fittings',
+          low_eur: 3150,
+          high_eur: 3400,
+        },
+      ],
+      left_out: ['Electrics and lighting'],
+    },
+  ],
+}
