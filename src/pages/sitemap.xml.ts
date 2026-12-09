@@ -1,11 +1,14 @@
 import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
-import { byJob, costsPath } from '../lib/costs'
+import { GROUPS, byOrder, costsPath } from '../lib/costs'
 import { projectPath, projects } from '../lib/projects'
 
 /** Every public page, for search engines. The 404 page is left out. */
 export async function sitePaths(): Promise<string[]> {
-  const posts = (await getCollection('costs')).toSorted(byJob)
+  const all = await getCollection('costs')
+  const posts = (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).flatMap((g) =>
+    all.filter((p) => p.data.group === g).toSorted(byOrder),
+  )
   return [
     '/',
     '/our-work/',
