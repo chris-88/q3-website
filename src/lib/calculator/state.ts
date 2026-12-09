@@ -266,21 +266,46 @@ export function summary(state: State, config: CalculatorConfig): string {
   if (!t) return ''
   const on = (state.parts[t.key] ?? []).filter((k) => t.parts.some((p) => p.key === k)).length
   const usual = t.parts.filter((p) => p.defaultOn).length
+  // A job with one part (an extension, a conversion) has nothing to count.
+  if (t.parts.length <= 1) return sizedName(t, state.size)
   return `${sizedName(t, state.size)}, ${on} of ${usual} usual parts`
 }
 
+/** English plural of the last word: "bathroom" to "bathrooms", "attic conversion" to "attic conversions". */
+const plural = (s: string) => (/(s|sh|ch|x)$/i.test(s) ? `${s}es` : `${s}s`)
+
 /**
- * "Bathrooms like this typically cost". The config has no plural, so the label is made plural
- * plainly; "Another room" and several rooms read "Rooms like these typically cost".
+ * "Bathrooms like this typically cost", "Attic conversions like this typically cost". The config
+ * has no plural, so the room's noun is made plural plainly ("Another room" reads "Rooms"); several
+ * rooms read "Rooms like these typically cost".
  */
 export function resultHeading(state: State, config: CalculatorConfig): string {
   const kind = kindOf(state)
   if (kind === 'several_rooms') return 'Rooms like these typically cost'
   if (kind === 'whole_home') return 'Homes like this typically cost'
   const t = typeByKey(config, state.choice)
-  if (!t || /\s/.test(t.label)) return 'Rooms like this typically cost'
-  const plural = /(s|sh|ch|x)$/i.test(t.label) ? `${t.label}es` : `${t.label}s`
-  return `${capitalise(plural)} like this typically cost`
+  if (!t) return 'Rooms like this typically cost'
+  return `${capitalise(plural(noun(t)))} like this typically cost`
+}
+
+/** Room types the visitor can choose parts for: more than one part. */
+export const hasPartChoice = (t: RoomType) => t.parts.length > 1
+
+/**
+ * Whether the job has a step 3. Whole home always (the level). One room or several rooms only when
+ * some room has parts to choose; an extension or a conversion has one part, so it goes straight
+ * from size to the price, sending that one part.
+ */
+export function hasStep3(state: State, config: CalculatorConfig): boolean {
+  const kind = kindOf(state)
+  if (kind === 'whole_home') return true
+  if (kind === 'several_rooms') {
+    // Until a room is counted, keep Continue, so "Add at least one room." can be said.
+    const counted = countedRooms(state, config)
+    return counted.length === 0 || counted.some(hasPartChoice)
+  }
+  const t = typeByKey(config, state.choice)
+  return t ? hasPartChoice(t) : true
 }
 
 /** The booking form's project type for this job: the label config gives for it. */

@@ -20,7 +20,7 @@ describe('calculator client', () => {
   it('posts to the one function with the anon key as apikey and bearer', async () => {
     const f = respond(200, fixtureConfig)
     const config = await client(f).config()
-    expect(config.version).toBe(1)
+    expect(config.version).toBe(2)
     expect(f).toHaveBeenCalledWith(
       'https://api.example.test/q3/functions/v1/calculator',
       expect.objectContaining({
