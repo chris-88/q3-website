@@ -1,115 +1,283 @@
 /**
- * A stand-in `config` and `calculate` response for tests only (unit and e2e). The figures are
- * test values, not Q3's rates: the live page only ever shows what the backend returns.
+ * Test data only (unit and e2e): the live `config` of 2026-12-09 (contract v1,
+ * chris-88/q3-interiors docs/calculator.md) plus things a newer backend might send, which the page
+ * must leave out or ignore; and a `calculate` response with test figures. The live page only ever
+ * shows what the backend returns.
  */
 export const fixtureConfig = {
-  version: 'test-1',
-  checkedMonth: 'December 2026',
-  roomTypes: [
+  version: 1,
+  checked_month: '2026-12',
+  checked_label: 'December 2026',
+  jobs: [
+    {
+      key: 'one_room',
+      label: 'One room',
+    },
+    {
+      key: 'several_rooms',
+      label: 'Several rooms',
+      max_rooms: 8,
+    },
     {
       key: 'whole_home',
-      label: 'Whole home',
-      hint: 'Most or all of the house',
-      plural: 'Homes',
-      projectType: 'Whole home renovation',
-      sizes: [
-        { key: 'apartment', label: 'Apartment', hint: '2 bedrooms', m2: 70 },
-        { key: 'typical', label: 'Typical', hint: '3-bed semi', m2: 100 },
-        { key: 'large', label: 'Large', hint: '4 bedrooms or more', m2: 150 },
-      ],
-      parts: [],
-      levels: [
-        { key: 'light', label: 'Light refresh', hint: 'Paint, floors, small repairs' },
-        { key: 'mid', label: 'Mid', hint: 'New kitchen and bathrooms, floors, decoration' },
-        { key: 'full', label: 'Full', hint: 'Rewire, replumb, insulation, windows as well' },
-      ],
+      label: 'Whole home renovation',
     },
+    {
+      key: 'extension',
+      label: 'Extension',
+    },
+  ],
+  room_types: [
     {
       key: 'bathroom',
       label: 'Bathroom',
-      hint: 'Including en-suites',
-      plural: 'Bathrooms',
-      projectType: 'Bathroom',
+      hint: 'Also an en suite or a downstairs toilet',
+      project_type_label: 'Bathroom',
+      min_m2: 1,
+      max_m2: 30,
       sizes: [
-        { key: 'small', label: 'Small', hint: 'En-suite or downstairs toilet', m2: 3 },
-        { key: 'typical', label: 'Typical', hint: 'Family bathroom in a 3-bed semi', m2: 5 },
-        { key: 'large', label: 'Large', hint: null, m2: 8 },
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 3,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 5,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 8,
+        },
       ],
       parts: [
-        { key: 'strip_out', label: 'Strip out the old room', defaultOn: true },
-        { key: 'plumbing', label: 'Plumbing', defaultOn: true },
-        { key: 'suite', label: 'New suite and fittings', defaultOn: true },
-        { key: 'electrics', label: 'Electrics and lighting', defaultOn: true },
-        { key: 'wall_tiles', label: 'Wall tiles', defaultOn: true },
-        { key: 'floor', label: 'Floor', defaultOn: true },
-        { key: 'plaster', label: 'Plaster, paint and making good', defaultOn: true },
+        {
+          key: 'strip_out',
+          label: 'Strip out the old room',
+          default_on: true,
+        },
+        {
+          key: 'plumbing',
+          label: 'Plumbing',
+          default_on: true,
+        },
+        {
+          key: 'suite',
+          label: 'New suite and fittings',
+          default_on: true,
+        },
+        {
+          key: 'electrics',
+          label: 'Electrics and lighting',
+          default_on: true,
+        },
+        {
+          key: 'wall_tiles',
+          label: 'Wall tiles',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
+        {
+          key: 'plaster_paint',
+          label: 'Plaster, paint and making good',
+          default_on: true,
+        },
+        {
+          label: 'Part with no key',
+          default_on: true,
+        },
       ],
-      levels: [],
+      always_left_out: [],
+      some_new_field: {
+        x: 1,
+      },
     },
     {
       key: 'kitchen',
       label: 'Kitchen',
-      plural: 'Kitchens',
-      projectType: 'Kitchen',
+      hint: null,
+      project_type_label: 'Kitchen',
+      min_m2: 3,
+      max_m2: 60,
       sizes: [
-        { key: 'small', label: 'Small', hint: 'Galley', m2: 7 },
-        { key: 'typical', label: 'Typical', m2: 12 },
-        { key: 'large', label: 'Large', hint: 'Open-plan kitchen and dining', m2: 20 },
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 7,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 12,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 20,
+        },
       ],
       parts: [
-        { key: 'strip_out', label: 'Strip out the old kitchen', defaultOn: true },
-        { key: 'units', label: 'Units, worktops and fitting', defaultOn: true },
-        { key: 'services', label: 'Plumbing and electrics', defaultOn: true },
-        { key: 'floor', label: 'Floor', defaultOn: true },
+        {
+          key: 'strip_out',
+          label: 'Strip out the old kitchen',
+          default_on: true,
+        },
+        {
+          key: 'units',
+          label: 'Units, worktops and fitting',
+          default_on: true,
+        },
+        {
+          key: 'plumbing_electrics',
+          label: 'Plumbing and electrics',
+          default_on: true,
+        },
+        {
+          key: 'splashback',
+          label: 'Splashback and wall tiles',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
+        {
+          key: 'plaster_paint',
+          label: 'Plaster and paint',
+          default_on: true,
+        },
       ],
-      levels: [],
+      always_left_out: ['Appliances'],
     },
     {
-      key: 'bedroom',
-      label: 'Bedroom',
-      plural: 'Bedrooms',
-      group: 'other',
-      projectType: 'Something else',
+      key: 'other_room',
+      label: 'Another room',
+      hint: 'Bedroom, living room, utility, hall and stairs',
+      project_type_label: 'Something else',
+      min_m2: 3,
+      max_m2: 80,
       sizes: [
-        { key: 'small', label: 'Small', m2: 9 },
-        { key: 'typical', label: 'Typical', m2: 14 },
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 9,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 14,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 22,
+        },
       ],
       parts: [
-        { key: 'skim', label: 'Plaster skim', defaultOn: true },
-        { key: 'paint', label: 'Paint', defaultOn: true },
+        {
+          key: 'plaster',
+          label: 'Plaster skim',
+          default_on: true,
+        },
+        {
+          key: 'paint',
+          label: 'Paint',
+          default_on: true,
+        },
+        {
+          key: 'floor',
+          label: 'Floor',
+          default_on: true,
+        },
       ],
-      levels: [],
+      always_left_out: ['Fitted wardrobes and other fitted furniture'],
     },
     {
-      key: 'living_room',
-      label: 'Living room',
-      group: 'other',
-      projectType: 'Something else',
-      sizes: [{ key: 'typical', label: 'Typical', m2: 16 }],
-      parts: [{ key: 'paint', label: 'Paint', defaultOn: true }],
-      levels: [],
-      someNewField: { anything: true },
+      key: 'garage',
+      label: 'Garage conversion',
+      sizes: [],
+      parts: [],
+      always_left_out: [],
     },
-    // Things a newer backend might send that this page does not know: left out one at a time.
-    { key: 'garage', label: 'Garage conversion', sizes: [], parts: [], levels: [] },
-    { label: 'No key' },
+    {
+      label: 'No key',
+    },
     'not an object',
   ],
-  newTopLevelField: 'ignored',
+  whole_home: {
+    label: 'Whole home renovation',
+    project_type_label: 'Whole home renovation',
+    min_m2: 20,
+    max_m2: 600,
+    levels: [
+      {
+        key: 'light',
+        label: 'Light refresh',
+        hint: 'Paint, floors, small repairs',
+      },
+      {
+        key: 'mid',
+        label: 'Mid',
+        hint: 'New kitchen and bathrooms, floors, decoration',
+      },
+      {
+        key: 'full',
+        label: 'Full',
+        hint: 'Rewire, replumb, insulation, windows as well',
+      },
+    ],
+  },
+  several_rooms_project_type_label: 'Several rooms',
+  new_top_level: true,
 }
 
 export const fixtureCalculation = {
-  id: 'calc_test_123',
-  range: { low: 9000, high: 13000 },
-  lines: [
-    { label: 'Strip out the old room', low: 600, high: 900 },
-    { label: 'Plumbing', low: 1300, high: 1900 },
-    { label: 'New suite and fittings', low: 3100, high: 3400 },
+  id: '6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b',
+  version: 1,
+  checked_month: '2026-12',
+  checked_label: 'December 2026',
+  shown: {
+    low_eur: 9000,
+    high_eur: 13000,
+  },
+  rooms: [
+    {
+      type: 'bathroom',
+      label: 'Bathroom',
+      m2: 5,
+      size: 'typical',
+      shown: {
+        low_eur: 9000,
+        high_eur: 13000,
+      },
+      parts: [
+        {
+          key: 'strip_out',
+          label: 'Strip out the old room',
+          low_eur: 650,
+          high_eur: 850,
+        },
+        {
+          key: 'plumbing',
+          label: 'Plumbing',
+          low_eur: 1350,
+          high_eur: 1900,
+        },
+        {
+          key: 'suite',
+          label: 'New suite and fittings',
+          low_eur: 3150,
+          high_eur: 3400,
+        },
+      ],
+      left_out: ['Electrics and lighting'],
+    },
   ],
-  leftOut: [
-    'Electrics and lighting (you took it out)',
-    'Structural work, planning and design fees',
-  ],
-  checkedMonth: 'December 2026',
-  version: 'test-1',
 }
