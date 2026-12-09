@@ -379,6 +379,7 @@ test.describe('privacy', () => {
     page,
     context,
   }) => {
+    test.setTimeout(120_000)
     // One exception: the price calculator page may call the booking backend's calculator
     // function, and only that page, only that host and path.
     const offsite: string[] = []

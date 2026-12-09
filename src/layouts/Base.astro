@@ -11,6 +11,10 @@ interface Props {
   ogImage?: { path: string; width: number; height: number; alt: string }
   /** Leave out of search results (the 404 page). */
   noindex?: boolean
+  /** "article" for a Costs post. */
+  ogType?: 'website' | 'article'
+  /** Structured data for this page (a Costs post's Article). */
+  jsonLd?: Record<string, unknown>
   /** Where the header's booking button goes: the page's own booking choices (id="book"). */
   bookHref?: string
 }
@@ -22,6 +26,8 @@ const {
   ogImage,
   noindex = false,
   bookHref = '#book',
+  ogType = 'website',
+  jsonLd,
 } = Astro.props
 const site = Astro.site ?? new URL('https://q3interiors.ie')
 const pageTitle = fullTitle ? title : `${title} | Q3 Interiors`
@@ -60,7 +66,7 @@ const orgJson = JSON.stringify({
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Q3 Interiors" />
     <meta property="og:locale" content="en_IE" />
     <meta property="og:title" content={pageTitle} />
@@ -72,6 +78,7 @@ const orgJson = JSON.stringify({
     <meta property="og:image:alt" content={og.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     {isHome && <script is:inline type="application/ld+json" set:html={orgJson} />}
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body class="flex min-h-svh flex-col">
     {/* Cloudflare (which proxies this domain) must not rewrite the email links: they stay plain
@@ -188,6 +195,11 @@ const orgJson = JSON.stringify({
               <li>
                 <a class="inline-flex min-h-12 items-center underline" href="/our-work/">
                   Our work
+                </a>
+              </li>
+              <li>
+                <a class="inline-flex min-h-12 items-center underline" href="/costs/">
+                  Costs
                 </a>
               </li>
               <li>

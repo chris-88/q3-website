@@ -1,0 +1,27 @@
+{
+  "checkedLabel": "December 2026",
+  "note": "Each range is what the live price calculator shows for the typical case, run on 2026-12-09. Change a range here (and the checked month) when the calculator's rates change; every post reads this file.",
+  "jobs": {
+    "bathroom": {
+      "plural": "Bathrooms",
+      "typicalCase": "A typical bathroom of about 5 m², with all seven usual parts,",
+      "low": 9000,
+      "high": 13000,
+      "cta": "See what a bathroom like yours typically costs"
+    },
+    "kitchen": {
+      "plural": "Kitchens",
+      "typicalCase": "A typical kitchen of about 12 m², with all six usual parts and no appliances,",
+      "low": 15500,
+      "high": 28000,
+      "cta": "See what a kitchen like yours typically costs"
+    },
+    "whole_home": {
+      "plural": "Homes",
+      "typicalCase": "A home of about 100 m² with a mid-level renovation (new kitchen and bathrooms, floors, decoration)",
+      "low": 90000,
+      "high": 152000,
+      "cta": "See what a home like yours typically costs"
+    }
+  }
+}

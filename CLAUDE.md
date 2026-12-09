@@ -6,7 +6,7 @@ Guidance for the agent working on this repo. Read it fully before changing anyth
 
 The public website of Q3 Interiors at `https://q3interiors.ie`: a Dublin renovation and fit-out business: the person who visits runs the job and brings in the trades it needs. It shows the work and sends homeowners to the booking site, `https://book.q3interiors.ie` (repo `chris-88/q3-interiors`), for a free 20-minute phone call or a free 60-minute site visit. It replaces the old site at the same domain.
 
-Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Added 2026-11-30: `/for-trades/`, offering the estimating tool (`https://est.q3interiors.ie`, repo `chris-88/q3-estimates`). Added 2026-12-09: `/price-calculator/`, the site's one interactive page (see "Price calculator"). Every other page is static pre-rendered HTML whose only JavaScript is the small campaign-tag script below.
+Phase 1 (2026-11-28): home, "Our work" gallery, six project pages, privacy, 404, sitemap, robots, favicons, Open Graph. Added 2026-11-30: `/for-trades/`, offering the estimating tool (`https://est.q3interiors.ie`, repo `chris-88/q3-estimates`). Added 2026-12-09: `/price-calculator/`, the site's one interactive page (see "Price calculator"), and `/costs/`, plain answers to the price questions homeowners search for (see "Costs"). Every other page is static pre-rendered HTML whose only JavaScript is the small campaign-tag script below.
 
 | Concern     | Choice                                                                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,6 +67,16 @@ Not built and not mentioned anywhere on the site: the bathroom planner, Q3's own
 - `?job=<key>` (a room type key, `several_rooms` or `whole_home`) opens at the size step with that job chosen (unknown: step 1); `&from=<slug>` goes into `calculate` as `blog:<slug>` (a clean slug of at most 60, else `calculator`), and the page's campaign tags as `utm`.
 - **Wording fixed by the brief.** Under "See the typical price": "We save your answers and the range we show, without your name. If you book a call, we'll see them." with a link to `/privacy/#calculator`. Result heading "<Plural> like this typically cost" ("Rooms like these typically cost" for several rooms). Under the range: "A guide price, checked <month>. It is not our price for your job: most jobs need a site visit before we can price them." The calculator's figure is never called an estimate or a quote (e2e checks every state). "We'll see the range you saw here, so you won't need to explain it again." shows only when the calculation was recorded (an id came back).
 - **e2e** stubs the function (`e2e/calculator-mock.ts`, fixture `src/lib/calculator/fixture.ts`, test values only) for every test, so tests never write to the real database.
+
+## Costs (decision 2026-12-09)
+
+`/costs/` is the site's blog, named for what it holds: answers to "how much does it cost" questions, each handing over to the price calculator. Linked from the footer (the header has no room at 320px).
+
+- **Posts** are Markdown in `src/content/costs/`, an Astro content collection (`src/content.config.ts`): `title` (the question a homeowner types), `description`, `slug`, `published`, `checked`, and `job` (the calculator job key: `bathroom`, `kitchen`, `whole_home`). Pages are static: `src/pages/costs/index.astro` and `[slug].astro`, Article structured data, `og:type` article, in the sitemap. No script beyond the site's campaign-tag script.
+- **Shape of a post:** the title; straight under it, the answer box with the typical figure; then "What moves the price", "What the figure leaves out", "How we price a real …" (call, site visit, estimate, quote, deposit, in the site's words); then the calculator block linking to `/price-calculator/?job=<job>&from=<slug>`. About 600 to 900 words.
+- **Figures live in one file, `src/data/costs.json`, never in the Markdown.** Each is the range the live calculator shows for the typical case of that job, worded as the calculator words it ("… typically costs €X – €Y, VAT included." and "A guide price, checked <month>. It is not our price for your job: most jobs need a site visit before we can price them."). When the calculator's rates change, run the typical case on live again and change the range and `checkedLabel` there; every post reads it. Never call the figure an estimate or a quote, and state no other price (the e2e test fails on any € outside the answer box).
+- **Claims:** only what the site already says. No competitor or source names or links, no testimonials, guarantees, years in business, counts of jobs or "cheaper than" wording, nothing about trades working through Q3 or the estimating tool. `e2e/costs.spec.ts` bans these.
+- **Adding a post:** a new Markdown file with the front matter above (a job already in `costs.json`), add its slug to `COST_POSTS` in `e2e/pages.ts`, and its title to the costs spec.
 
 ## For trades (decision 2026-11-30)
 
