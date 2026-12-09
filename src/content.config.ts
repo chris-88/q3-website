@@ -24,10 +24,15 @@ const costs = defineCollection({
     group: z.enum(['costs', 'rules']),
     /** Position within its group. */
     order: z.number().int(),
-    /** A key in src/data/costs.json: the calculator figure in the answer box. None for rules posts. */
-    figure: z.string().optional(),
+    /**
+     * Keys in src/data/costs.json: the calculator figures in the answer box, each its own guide
+     * range (never added together). None for rules posts.
+     */
+    figure: z.union([z.string(), z.array(z.string()).min(1).max(3)]).optional(),
     /** The calculator job the post hands over to; none opens the calculator at step 1. */
-    job: z.enum(['bathroom', 'kitchen', 'whole_home']).optional(),
+    job: z
+      .enum(['bathroom', 'kitchen', 'whole_home', 'extension', 'attic', 'garage', 'several_rooms'])
+      .optional(),
     /** For posts that state rules or grants: the date they were checked against the official text. */
     rulesChecked: z.coerce.date().optional(),
   }),
