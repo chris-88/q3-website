@@ -8,36 +8,70 @@ const respond = (status: number, body: unknown) =>
 const client = (f: typeof fetch) =>
   createClient({ baseUrl: 'https://api.example.test/q3/', anonKey: 'anon', fetchImpl: f })
 
+const request = {
+  version: 1,
+  from: 'calculator',
+  utm: { source: null, medium: null, campaign: null, content: null, term: null },
+  job: 'one_room' as const,
+  rooms: [],
+}
+
 describe('calculator client', () => {
-  it('posts to the one function with the anon key', async () => {
+  it('posts to the one function with the anon key as apikey and bearer', async () => {
     const f = respond(200, fixtureConfig)
     const config = await client(f).config()
-    expect(config.version).toBe('test-1')
+    expect(config.version).toBe(1)
     expect(f).toHaveBeenCalledWith(
       'https://api.example.test/q3/functions/v1/calculator',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ action: 'config' }) }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ action: 'config' }),
+        headers: expect.objectContaining({ apikey: 'anon', Authorization: 'Bearer anon' }),
+      }),
     )
   })
 
+  it('reads the response into the page’s shape', async () => {
+    const r = await client(respond(200, fixtureCalculation)).calculate(request)
+    expect(r.id).toBe('6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b')
+    expect(r.range).toEqual({ low: 9000, high: 13000 })
+    expect(r.rooms[0]?.parts[0]).toEqual({ label: 'Strip out the old room', low: 650, high: 850 })
+    expect(r.rooms[0]?.leftOut).toEqual(['Electrics and lighting'])
+    expect(r.checkedLabel).toBe('December 2026')
+  })
+
   it('shows the industry range only when the response carries a usable one', async () => {
-    const without = await client(respond(200, fixtureCalculation)).calculate({
-      job: 'room',
-      rooms: [],
-    })
-    expect(without.industry).toBeNull()
+    expect((await client(respond(200, fixtureCalculation)).calculate(request)).industry).toBeNull()
     const withIt = await client(
-      respond(200, { ...fixtureCalculation, industry: { low: 9500, high: 14000 } }),
-    ).calculate({ job: 'room', rooms: [] })
+      respond(200, { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } }),
+    ).calculate(request)
     expect(withIt.industry).toEqual({ low: 9500, high: 14000 })
     const broken = await client(
       respond(200, { ...fixtureCalculation, industry: 'lots' }),
-    ).calculate({ job: 'room', rooms: [] })
+    ).calculate(request)
     expect(broken.industry).toBeNull()
   })
 
-  it("turns failures into the page's error kinds", async () => {
-    await expect(client(respond(503, {})).config()).rejects.toMatchObject({ kind: 'server' })
-    await expect(client(respond(429, {})).config()).rejects.toMatchObject({ kind: 'limited' })
+  it('maps the contract’s errors to the page’s kinds', async () => {
+    await expect(client(respond(500, { error: 'server_error' })).config()).rejects.toMatchObject({
+      kind: 'server',
+    })
+    await expect(client(respond(429, { error: 'rate_limited' })).config()).rejects.toMatchObject({
+      kind: 'limited',
+    })
+    await expect(
+      client(respond(422, { error: 'unknown_option', field: 'rooms.0.parts.2' })).calculate(
+        request,
+      ),
+    ).rejects.toMatchObject({ kind: 'unknown_option', field: 'rooms.0.parts.2' })
+    await expect(
+      client(respond(422, { error: 'invalid', field: 'rooms.0.size' })).calculate(request),
+    ).rejects.toMatchObject({ kind: 'invalid' })
+    await expect(
+      client(respond(413, { error: 'too_large' })).calculate(request),
+    ).rejects.toMatchObject({
+      kind: 'server',
+    })
     await expect(client(respond(200, { nope: true })).config()).rejects.toMatchObject({
       kind: 'shape',
     })

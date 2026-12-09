@@ -1,16 +1,20 @@
 import { z } from 'zod'
 
 /**
- * The price calculator's backend contract, as the page reads it. The backend owns the contract
- * (chris-88/q3-interiors docs/calculator.md); this file is the page's tolerant reading of it.
+ * The price calculator's backend contract, as the page reads it. The backend owns the contract:
+ * chris-88/q3-interiors `docs/calculator.md` (v1). This file turns its JSON into the page's own
+ * shapes and holds to its forward-compatibility rules:
  *
- * Tolerance rules: the page draws itself from `config`, so it never hard-codes a room type, part
- * or level. Anything it cannot use (no key, no label) is left out one item at a time; a newer
- * field is ignored; a whole response that does not fit fails into the page's error state.
+ * - room types, sizes, parts and levels are drawn from the lists, in their order; no key list here;
+ * - any unknown field is ignored, at every level;
+ * - an unknown job, room type, part or level (or one the page cannot use) is left out, one item at
+ *   a time; only a response with nothing usable fails into the page's error state.
  */
 
 const label = z.string().trim().min(1)
 const key = z.string().trim().min(1).max(64)
+const text = z.string().trim().min(1).nullish().catch(null)
+const posNumber = z.number().positive()
 
 /** Parses an array item by item, keeping the items that fit. */
 const tolerantList = <T extends z.ZodType>(item: T) =>
@@ -24,68 +28,124 @@ const tolerantList = <T extends z.ZodType>(item: T) =>
       }),
     )
 
-const sizePreset = z.object({
-  key,
-  label,
-  hint: z.string().nullish().catch(null),
-  m2: z.number().positive(),
-})
+const sizePreset = z.object({ key, label, m2: posNumber })
+const part = z.object({ key, label, default_on: z.boolean().catch(true) })
+const level = z.object({ key, label, hint: text })
 
-const part = z.object({
-  key,
-  label,
-  defaultOn: z.boolean().catch(true),
-})
+const roomType = z
+  .object({
+    key,
+    label,
+    hint: text,
+    project_type_label: text,
+    min_m2: posNumber.catch(1),
+    max_m2: posNumber.catch(1000),
+    sizes: tolerantList(sizePreset),
+    parts: tolerantList(part),
+    always_left_out: tolerantList(label),
+  })
+  // A room type the page cannot price (no sizes or no parts) is left out.
+  .refine((t) => t.sizes.length > 0 && t.parts.length > 0)
+  .transform((t) => ({
+    key: t.key,
+    label: t.label,
+    hint: t.hint ?? null,
+    projectType: t.project_type_label ?? null,
+    minM2: t.min_m2,
+    maxM2: t.max_m2,
+    sizes: t.sizes,
+    parts: t.parts.map((p) => ({ key: p.key, label: p.label, defaultOn: p.default_on })),
+    alwaysLeftOut: t.always_left_out,
+  }))
 
-const level = z.object({
-  key,
-  label,
-  hint: z.string().nullish().catch(null),
-})
+const wholeHome = z
+  .object({
+    label,
+    project_type_label: text,
+    min_m2: posNumber.catch(20),
+    max_m2: posNumber.catch(600),
+    levels: tolerantList(level),
+  })
+  .refine((h) => h.levels.length > 0)
+  .transform((h) => ({
+    label: h.label,
+    projectType: h.project_type_label ?? null,
+    minM2: h.min_m2,
+    maxM2: h.max_m2,
+    levels: h.levels.map((l) => ({ key: l.key, label: l.label, hint: l.hint ?? null })),
+  }))
 
-const roomType = z.object({
-  key,
-  label,
-  /** Shown under the label on the first step, e.g. "Including en-suites". */
-  hint: z.string().nullish().catch(null),
-  /** For the result heading: "Bathrooms like this typically cost". */
-  plural: z.string().trim().min(1).nullish().catch(null),
-  /** "other" types sit behind the "Another room" card. */
-  group: z.string().nullish().catch(null),
-  /** The booking form's project type label for this job. */
-  projectType: z.string().trim().min(1).nullish().catch(null),
-  sizes: tolerantList(sizePreset),
-  parts: tolerantList(part),
-  /** Present for whole home: priced by level and floor area, not by parts. */
-  levels: tolerantList(level),
-})
+const job = z.object({ key, label, max_rooms: z.number().int().positive().nullish().catch(null) })
 
-export const configSchema = z.object({
-  version: z.string().min(1),
-  /** The month the table was checked, as shown: "December 2026". */
-  checkedMonth: z.string().trim().min(1),
-  roomTypes: tolerantList(roomType),
-})
+export const configSchema = z
+  .object({
+    version: z.number().int(),
+    checked_label: z.string().trim().min(1),
+    jobs: tolerantList(job),
+    room_types: tolerantList(roomType),
+    whole_home: wholeHome.nullish().catch(null),
+    several_rooms_project_type_label: text,
+  })
+  .transform((c) => {
+    const jobKeys = new Set(c.jobs.map((j) => j.key))
+    const several = c.jobs.find((j) => j.key === 'several_rooms')
+    return {
+      version: c.version,
+      checkedLabel: c.checked_label,
+      roomTypes: jobKeys.has('one_room') || several ? c.room_types : [],
+      oneRoom: jobKeys.has('one_room'),
+      severalMax: several && c.room_types.length > 0 ? (several.max_rooms ?? 8) : null,
+      severalProjectType: c.several_rooms_project_type_label ?? null,
+      home: jobKeys.has('whole_home') ? (c.whole_home ?? null) : null,
+    }
+  })
+  // Nothing the page can price at all: treat as a failed load.
+  .refine((c) => (c.oneRoom && c.roomTypes.length > 0) || c.home !== null || c.severalMax !== null)
 
 export type CalculatorConfig = z.output<typeof configSchema>
 export type RoomType = CalculatorConfig['roomTypes'][number]
 export type SizePreset = RoomType['sizes'][number]
+export type WholeHome = NonNullable<CalculatorConfig['home']>
 
-const range = z.object({ low: z.number().nonnegative(), high: z.number().nonnegative() })
+const eur = z.object({ low_eur: z.number().nonnegative(), high_eur: z.number().nonnegative() })
+const toRange = (r: z.output<typeof eur>) => ({ low: r.low_eur, high: r.high_eur })
 
-export const calculationSchema = z.object({
-  id: z.string().trim().min(1).max(100).nullish().catch(null),
-  range,
-  lines: tolerantList(z.object({ label, low: z.number(), high: z.number() })),
-  leftOut: tolerantList(label),
-  checkedMonth: z.string().trim().min(1),
-  version: z.string().min(1),
-  /** Only when the comparison switch is on. Absent, null or malformed: not shown. */
-  industry: range
-    .nullish()
-    .catch(null)
-    .transform((v) => v ?? null),
-})
+const resultRoom = z
+  .object({
+    type: key,
+    label,
+    m2: z.number().nullish().catch(null),
+    shown: eur,
+    parts: tolerantList(z.object({ label, low_eur: z.number(), high_eur: z.number() })),
+    left_out: tolerantList(label),
+  })
+  .transform((r) => ({
+    type: r.type,
+    label: r.label,
+    m2: r.m2 ?? null,
+    shown: toRange(r.shown),
+    parts: r.parts.map((p) => ({ label: p.label, low: p.low_eur, high: p.high_eur })),
+    leftOut: r.left_out,
+  }))
+
+export const calculationSchema = z
+  .object({
+    id: z.string().trim().min(1).max(100).nullish().catch(null),
+    version: z.number().int(),
+    checked_label: z.string().trim().min(1),
+    shown: eur,
+    rooms: tolerantList(resultRoom),
+    /** Only while the comparison switch is on. Missing or malformed: no comparison. */
+    industry: eur.nullish().catch(null),
+  })
+  .transform((c) => ({
+    id: c.id ?? null,
+    version: c.version,
+    checkedLabel: c.checked_label,
+    range: toRange(c.shown),
+    rooms: c.rooms,
+    industry: c.industry ? toRange(c.industry) : null,
+  }))
 
 export type Calculation = z.output<typeof calculationSchema>
 
@@ -94,14 +154,22 @@ export type SizeAnswer = { preset: string } | { m2: number }
 export interface RoomRequest {
   type: string
   size: SizeAnswer
-  parts?: string[]
-  level?: string
+  parts: string[]
 }
 
-export interface CalculateRequest {
-  job: 'room' | 'rooms' | 'home'
-  rooms: RoomRequest[]
-  /** The blog post slug the visitor came from (`?from=`), if any. */
-  from?: string
-  campaign?: Record<string, string>
+export interface UtmRequest {
+  source: string | null
+  medium: string | null
+  campaign: string | null
+  content: string | null
+  term: string | null
 }
+
+export type CalculateRequest = {
+  version: number
+  from: string
+  utm: UtmRequest
+} & (
+  | { job: 'one_room' | 'several_rooms'; rooms: RoomRequest[] }
+  | { job: 'whole_home'; home: { level: string; m2: number } }
+)
