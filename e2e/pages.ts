@@ -3,7 +3,24 @@ import projects from '../src/data/projects.json' with { type: 'json' }
 export const slugs = projects.map((p) => p.slug)
 
 /** The Costs posts, by slug (the Markdown files in src/content/costs/). */
-export const COST_POSTS = ['bathroom-renovation-cost', 'new-kitchen-cost', 'house-renovation-cost']
+export const COST_POSTS = [
+  // What things cost, in index order.
+  'bathroom-renovation-cost',
+  'en-suite-cost',
+  'downstairs-toilet-cost',
+  'new-kitchen-cost',
+  'house-renovation-cost',
+  '1930s-semi-renovation',
+  'derelict-house-renovation-cost',
+  // Planning, building rules and grants, in index order.
+  'planning-exemptions-2026',
+  'extension-without-planning-permission',
+  'dormer-without-planning-permission',
+  'attic-conversion-bedroom',
+  'granny-flat-ireland',
+  'housing-adaptation-grant',
+  'seai-grants-windows-doors',
+]
 export const COST_POST_PATHS = COST_POSTS.map((s) => `/costs/${s}/`)
 
 export const PAGES = [

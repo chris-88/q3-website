@@ -1,39 +1,58 @@
 ---
 import { getCollection } from 'astro:content'
 import Base from '../../layouts/Base.astro'
-import { byJob, costsPath, figureFor } from '../../lib/costs'
+import { GROUPS, byOrder, costsPath, figureFor } from '../../lib/costs'
 
-const posts = (await getCollection('costs')).toSorted(byJob)
+const posts = await getCollection('costs')
+const groups = (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((key) => ({
+  key,
+  heading: GROUPS[key],
+  posts: posts.filter((p) => p.data.group === key).toSorted(byOrder),
+}))
 const checked = figureFor('bathroom').checkedLabel
 ---
 
 <Base
   title="Costs"
-  description="Plain answers to what renovations typically cost in Ireland: bathrooms, kitchens and whole homes, what moves the price, and how we price a real job."
+  description="Plain answers before a renovation in Ireland: what bathrooms, kitchens and whole homes typically cost, and the planning rules and grants that apply."
   bookHref="/#book"
 >
   <section class="mx-auto max-w-page px-6 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
     <div class="flex max-w-prose flex-col gap-4">
       <p class="eyebrow">Costs</p>
-      <h1 class="text-display font-medium tracking-tight">What renovations typically cost</h1>
+      <h1 class="text-display font-medium tracking-tight">Renovation costs, rules and grants</h1>
       <p class="text-muted">
         Plain answers to the questions people ask before a renovation: what a job typically costs,
-        what moves the price, and how we price a real job. Guide prices checked {checked}.
+        and the planning rules and grants that apply. Guide prices and rules checked {checked}.
       </p>
+      <nav aria-label="On this page" class="flex flex-wrap gap-x-6">
+        {groups.map((g) => (
+          <a href={`#${g.key}`} class="inline-flex min-h-12 items-center underline">
+            {g.heading}
+          </a>
+        ))}
+      </nav>
     </div>
-    <ul class="mt-10 flex max-w-prose flex-col">
-      {posts.map((p) => (
-        <li class="border-t border-rule py-6">
-          <h2 class="text-title font-medium">
-            <a href={costsPath(p.data.slug)} class="text-ink underline-offset-4 hover:underline">
-              {p.data.title}
-            </a>
-          </h2>
-          <p class="mt-2 text-muted">{p.data.description}</p>
-        </li>
-      ))}
-    </ul>
-    <p class="mt-6">
+    {groups.map((g) => (
+      <section class="mt-10 max-w-prose scroll-mt-6" id={g.key} aria-labelledby={`${g.key}-h`}>
+        <h2 id={`${g.key}-h`} class="text-section font-medium">
+          {g.heading}
+        </h2>
+        <ul class="mt-4 flex flex-col">
+          {g.posts.map((p) => (
+            <li class="border-t border-rule">
+              <a
+                href={costsPath(p.data.slug)}
+                class="flex min-h-12 items-center py-3 text-ink underline-offset-4 hover:underline"
+              >
+                {p.data.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p class="mt-8">
       <a href="/price-calculator/" class="inline-flex min-h-12 items-center font-medium underline">
         Or go straight to the price calculator
       </a>

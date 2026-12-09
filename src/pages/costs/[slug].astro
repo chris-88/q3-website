@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
-import { calculatorHref, costsPath, figureFor } from '../../lib/costs'
+import { calculatorHref, costsPath, ctaFor, figureFor } from '../../lib/costs'
 
 export async function getStaticPaths() {
   const posts = await getCollection('costs')
@@ -9,9 +9,18 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props
-const { title, description, published, checked, job, slug } = post.data
+const {
+  title,
+  description,
+  published,
+  checked,
+  job,
+  slug,
+  figure: figureKey,
+  rulesChecked,
+} = post.data
 const { Content } = await render(post)
-const figure = figureFor(job)
+const figure = figureKey ? figureFor(figureKey) : null
 const site = Astro.site ?? new URL('https://q3interiors.ie')
 const url = new URL(costsPath(slug), site).toString()
 const day = (d: Date) => d.toISOString().slice(0, 10)
@@ -46,16 +55,23 @@ const jsonLd = {
         </a>
       </p>
       <h1 class="text-section font-medium tracking-tight md:text-display">{title}</h1>
-      <div class="flex flex-col gap-2 rounded-control border-2 border-ink p-5" data-figure>
-        <p class="text-lg">
-          {figure.typicalCase} typically costs <strong class="font-medium">{figure.range}</strong>,
-          VAT included.
+      {rulesChecked && (
+        <p class="border-l-2 border-ink pl-4 text-muted" data-rules-note>
+          {`We checked these rules on ${longDay(rulesChecked)}. They change, so check them again before you start. This page is general information, not planning or legal advice.`}
         </p>
-        <p class="text-muted" data-guide>
-          A guide price, checked {figure.checkedLabel}. It is not our price for your job: most jobs
-          need a site visit before we can price them.
-        </p>
-      </div>
+      )}
+      {figure && (
+        <div class="flex flex-col gap-2 rounded-control border-2 border-ink p-5" data-figure>
+          <p class="text-lg">
+            {figure.typicalCase} typically costs <strong class="font-medium">{figure.range}</strong>
+            , VAT included.
+          </p>
+          <p class="text-muted" data-guide>
+            A guide price, checked {figure.checkedLabel}. It is not our price for your job: most
+            jobs need a site visit before we can price them.
+          </p>
+        </div>
+      )}
       <div class="post flex flex-col gap-4">
         <Content />
       </div>
@@ -70,13 +86,15 @@ const jsonLd = {
       data-calculator-block
     >
       <h2 id="price-yours" class="text-title font-medium">
-        Price your own job
+        {job ? 'Price your own job' : 'See what the rooms inside typically cost'}
       </h2>
       <p class="mt-2 mb-5 text-muted">
-        Three short questions. We don't ask for your name or number to show it.
+        {job
+          ? "Three short questions. We don't ask for your name or number to show it."
+          : "Our price calculator covers bathrooms, kitchens, other rooms and whole homes. It does not price extensions, attic conversions or garden buildings. We don't ask for your name or number to show a figure."}
       </p>
       <a href={calculatorHref(job, slug)} class="btn">
-        {figure.cta}
+        {ctaFor(job)}
       </a>
     </section>
   </article>

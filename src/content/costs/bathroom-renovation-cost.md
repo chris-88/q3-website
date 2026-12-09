@@ -4,6 +4,9 @@ description: What a typical bathroom renovation costs, what moves the price, wha
 slug: bathroom-renovation-cost
 published: 2026-12-09
 checked: 2026-12-09
+group: costs
+order: 1
+figure: bathroom
 job: bathroom
 ---
 
