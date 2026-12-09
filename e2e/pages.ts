@@ -2,17 +2,25 @@ import projects from '../src/data/projects.json' with { type: 'json' }
 
 export const slugs = projects.map((p) => p.slug)
 
+/** The Costs posts, by slug (the Markdown files in src/content/costs/). */
+export const COST_POSTS = ['bathroom-renovation-cost', 'new-kitchen-cost', 'house-renovation-cost']
+export const COST_POST_PATHS = COST_POSTS.map((s) => `/costs/${s}/`)
+
 export const PAGES = [
   '/',
   '/our-work/',
   ...slugs.map((s) => `/our-work/${s}/`),
+  '/costs/',
+  ...COST_POST_PATHS,
   '/price-calculator/',
   '/for-trades/',
   '/privacy/',
 ] as const
 
 /** The homeowner pages: no prices, no planner, nothing about working with trades. */
-export const HOMEOWNER_PAGES = PAGES.filter((p) => p !== '/for-trades/')
+export const HOMEOWNER_PAGES = PAGES.filter(
+  (p) => p !== '/for-trades/' && !COST_POST_PATHS.includes(p),
+)
 
 export const BOOKING = 'https://book.q3interiors.ie/'
 
