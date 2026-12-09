@@ -61,18 +61,36 @@ test('a bathroom, start to finish: the request, the result and the booking links
   )
   await expect(page.locator('[data-guide]')).toHaveText(GUIDE)
   await expect(page.locator('[data-industry]')).toHaveCount(0)
-  await expect(page.getByText('What makes up the range')).toBeVisible()
-  await expect(page.getByText('Electrics and lighting (you took it out)')).toBeVisible()
+  // The parts are rounded on their own and are never presented as adding up to the range.
+  await expect(page.getByText('What each part typically costs')).toBeVisible()
+  await expect(
+    page.getByText(
+      'Each part is rounded on its own, so the parts will not add up exactly to the range.',
+    ),
+  ).toBeVisible()
+  await expect(page.locator('#calc-left-out + ul li')).toHaveText([
+    'Electrics and lighting',
+    'Structural work, planning and design fees',
+  ])
 
   const calc = bodies.find((b) => b.action === 'calculate')
   expect(calc).toEqual({
     action: 'calculate',
-    job: 'room',
+    version: 1,
+    from: 'calculator',
+    utm: {
+      source: 'q3website',
+      medium: 'referral',
+      campaign: null,
+      content: 'calculator',
+      term: null,
+    },
+    job: 'one_room',
     rooms: [
       {
         type: 'bathroom',
         size: { preset: 'typical' },
-        parts: ['strip_out', 'plumbing', 'suite', 'wall_tiles', 'floor', 'plaster'],
+        parts: ['strip_out', 'plumbing', 'suite', 'wall_tiles', 'floor', 'plaster_paint'],
       },
     ],
   })
@@ -82,12 +100,12 @@ test('a bathroom, start to finish: the request, the result and the booking links
   await expect(page.locator('[data-book="call"]')).toHaveText('Talk it through: book a free call')
   await expect(page.locator('[data-book="call"]')).toHaveAttribute(
     'href',
-    `${BOOKING}?appointment=call&project_type=Bathroom&calc=calc_test_123&${tags}`,
+    `${BOOKING}?appointment=call&project_type=Bathroom&calc=6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b&${tags}`,
   )
   await expect(page.locator('[data-book="visit"]')).toHaveText('Or book a site visit')
   await expect(page.locator('[data-book="visit"]')).toHaveAttribute(
     'href',
-    `${BOOKING}?appointment=visit&project_type=Bathroom&calc=calc_test_123&${tags}`,
+    `${BOOKING}?appointment=visit&project_type=Bathroom&calc=6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b&${tags}`,
   )
   await expect(
     page.getByText('We’ll see the range you saw here, so you won’t need to explain it again.'),
@@ -104,7 +122,7 @@ test('a bathroom, start to finish: the request, the result and the booking links
 
 test('never calls the figure an estimate or a quote, in any state', async ({ page }) => {
   await mockCalculator(page, {
-    calculation: { ...fixtureCalculation, industry: { low: 9500, high: 14000 } },
+    calculation: { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } },
   })
   const texts: string[] = []
   await bathroomToStep3(page)
@@ -119,7 +137,7 @@ test('the industry comparison shows quietly under the range only when the respon
   page,
 }) => {
   await mockCalculator(page, {
-    calculation: { ...fixtureCalculation, industry: { low: 9500, high: 14000 } },
+    calculation: { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } },
   })
   await bathroomToStep3(page)
   await see(page).click()
@@ -137,8 +155,8 @@ test('?job= opens at the size step and &from= goes to the calculation', async ({
   await see(page).click()
   await expect(heading(page)).toHaveText('Kitchens like this typically cost')
   expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
-    job: 'room',
-    from: 'kitchen-costs-dublin',
+    job: 'one_room',
+    from: 'blog:kitchen-costs-dublin',
     rooms: [{ type: 'kitchen', size: { preset: 'small' } }],
   })
   // Back from step 2 reaches step 1 with the job kept.
@@ -154,19 +172,24 @@ test('an unknown job in the link is ignored: step 1', async ({ page }) => {
   await expect(heading(page)).toHaveText('What are you doing?')
 })
 
-test('draws only what it can use: an unknown room type is left out, others grouped', async ({
+test('draws only what it can use: unknown jobs, room types and parts are left out', async ({
   page,
 }) => {
   await mockCalculator(page)
   await page.goto(CALC_PATH)
   const cards = page.locator('fieldset label')
   await expect(cards.locator('.text-lg')).toHaveText([
-    'Whole home',
+    'Whole home renovation',
     'Bathroom',
     'Kitchen',
-    'Several rooms',
     'Another room',
+    'Several rooms',
   ])
+  await page.locator('label', { hasText: 'Bathroom' }).click()
+  await next(page).click()
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await next(page).click()
+  await expect(page.locator('fieldset input[type="checkbox"]')).toHaveCount(7)
 })
 
 test('campaign tags on the page go to the calculation and replace the defaults on the booking links', async ({
@@ -179,21 +202,23 @@ test('campaign tags on the page go to the calculation and replace the defaults o
   await see(page).click()
   await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
   expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
-    campaign: { utm_source: 'instagram', utm_campaign: 'bathrooms' },
+    utm: { source: 'instagram', medium: null, campaign: 'bathrooms', content: null, term: null },
   })
   await expect(page.locator('[data-book="call"]')).toHaveAttribute(
     'href',
-    `${BOOKING}?appointment=call&project_type=Bathroom&calc=calc_test_123&utm_source=instagram&utm_campaign=bathrooms`,
+    `${BOOKING}?appointment=call&project_type=Bathroom&calc=6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b&utm_source=instagram&utm_campaign=bathrooms`,
   )
 })
 
 test('whole home: a floor area and a level, not parts', async ({ page }) => {
   const bodies = await mockCalculator(page)
   await page.goto(CALC_PATH)
-  await page.locator('label', { hasText: 'Whole home' }).click()
+  await page.locator('label', { hasText: 'Whole home renovation' }).click()
   await next(page).click()
   await expect(heading(page)).toHaveText('How big is the home?')
-  await page.getByRole('button', { name: 'I know the floor area' }).click()
+  await page.getByLabel('Floor area (m²)').fill('900')
+  await next(page).click()
+  await expect(page.getByRole('alert')).toHaveText('Enter a size between 20 and 600 m².')
   await page.getByLabel('Floor area (m²)').fill('112')
   await expect(page.getByText('About 112 m²')).toBeVisible()
   await next(page).click()
@@ -204,12 +229,12 @@ test('whole home: a floor area and a level, not parts', async ({ page }) => {
   await see(page).click()
   await expect(heading(page)).toHaveText('Homes like this typically cost')
   expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
-    job: 'home',
-    rooms: [{ type: 'whole_home', size: { m2: 112 }, level: 'full' }],
+    job: 'whole_home',
+    home: { level: 'full', m2: 112 },
   })
   await expect(page.locator('[data-book="call"]')).toHaveAttribute(
     'href',
-    /project_type=Whole%20home%20renovation&calc=calc_test_123/,
+    /project_type=Whole%20home%20renovation&calc=6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b/,
   )
 })
 
@@ -221,10 +246,10 @@ test('several rooms: counters, a size each, parts per room', async ({ page }) =>
   await expect(heading(page)).toHaveText('Which rooms?')
   await next(page).click()
   await expect(page.getByRole('alert')).toHaveText('Add at least one room.')
-  await page.getByRole('button', { name: 'One more bathroom' }).click()
-  await page.getByRole('button', { name: 'One more bathroom' }).click()
-  await page.getByRole('button', { name: 'One more kitchen' }).click()
-  await page.getByLabel('Size of each kitchen').selectOption('large')
+  await page.getByRole('button', { name: 'One more: bathroom' }).click()
+  await page.getByRole('button', { name: 'One more: bathroom' }).click()
+  await page.getByRole('button', { name: 'One more: kitchen' }).click()
+  await page.getByLabel('Size of each: kitchen').selectOption('large')
   await next(page).click()
   await expect(page.locator('legend')).toHaveText(['Bathroom', 'Kitchen'])
   await see(page).click()
@@ -234,6 +259,44 @@ test('several rooms: counters, a size each, parts per room', async ({ page }) =>
   }
   expect(calc.rooms.map((r) => r.type)).toEqual(['bathroom', 'bathroom', 'kitchen'])
   expect(calc.rooms[2]?.size).toEqual({ preset: 'large' })
+})
+
+test('several rooms stops at the most rooms the backend allows', async ({ page }) => {
+  await mockCalculator(page)
+  await page.goto(`${CALC_PATH}?job=several_rooms`)
+  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'One more: kitchen' }).click()
+  await expect(page.getByRole('button', { name: 'One more: bathroom' })).toBeDisabled()
+  await expect(page.getByText('Up to 8 rooms.')).toBeVisible()
+})
+
+test('a price list that changed underneath: says so, reloads it, keeps the answers', async ({
+  page,
+}) => {
+  let first = true
+  await mockCalculator(page)
+  await page.route('**/functions/v1/calculator', async (route) => {
+    const body = JSON.parse(route.request().postData() ?? '{}') as { action: string }
+    if (body.action === 'calculate' && first) {
+      first = false
+      return route.fulfill({
+        status: 422,
+        json: { error: 'unknown_option', field: 'rooms.0.parts.1' },
+      })
+    }
+    return route.fallback()
+  })
+  await bathroomToStep3(page)
+  await see(page).click()
+  await expect(page.getByRole('alert')).toContainText('Our price list has just been updated.')
+  await see(page).click()
+  await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
+})
+
+test('too many tries: the contract’s wording', async ({ page }) => {
+  await mockCalculator(page, { calculateStatus: 429 })
+  await bathroomToStep3(page)
+  await see(page).click()
+  await expect(page.getByRole('alert')).toContainText('Please try again in a while.')
 })
 
 test('a failed calculation keeps the answers, says so plainly, and tries again', async ({
