@@ -40,7 +40,7 @@ When the grant opened, how to apply and what has to happen before work starts ar
 New windows during a bigger job make sense: the walls are open, the plaster is being done, and the reveals and sills can be finished with everything else. A few things to think about:
 
 - **Order.** Insulation first if the grant needs it. Then windows, before plastering and decorating.
-- **Who does what.** Windows are often supplied and fitted by a window company. Tell your builder early, so the openings, reveals and making good are planned in.
+- **Who does what.** We fit windows, so on a job with us the openings, reveals and making good are planned in with the rest of the work. If someone else is fitting them, tell your builder early.
 - **External insulation.** If the walls are to be insulated from outside, the windows and the insulation need to be planned together. Since 27 July 2026, [S.I. No. 341 of 2026](https://assets.gov.ie/static/documents/7319c1d6/Planning_and_Development_Exempted_Development_Act_of_2000_No.4_Regulations_2026_SI_341_of_2026.pdf) (checked 9 December 2026) covers "The addition of external wall insulation to a house and any necessary works to facilitate its installation", with "The thickness of external wall insulation shall not exceed 150 millimetres on the front, rear or gable walls of the building."
 
 A grant is paid on SEAI's terms. It is not a discount on any guide price, and the price calculator's figures do not take a grant into account.
@@ -57,5 +57,7 @@ It helps to know:
 - what insulation the attic and walls have now;
 - how many windows and doors you want to replace;
 - whether other work is planned at the same time.
+
+If you are replacing windows, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
 
 The price calculator does not price windows on their own. If you are renovating the whole house, it shows what that typically costs; our page on [renovating a 1930s semi](/costs/1930s-semi-renovation/) explains where windows fit in the order of work.

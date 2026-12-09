@@ -11,10 +11,10 @@ interface Props {
   ogImage?: { path: string; width: number; height: number; alt: string }
   /** Leave out of search results (the 404 page). */
   noindex?: boolean
-  /** "article" for a Costs post. */
+  /** "article" for a Guides post. */
   ogType?: 'website' | 'article'
-  /** Structured data for this page (a Costs post's Article). */
-  jsonLd?: Record<string, unknown>
+  /** Structured data for this page (a Guides post's Article and breadcrumbs). */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[]
   /** Where the header's booking button goes: the page's own booking choices (id="book"). */
   bookHref?: string
 }
@@ -78,7 +78,9 @@ const orgJson = JSON.stringify({
     <meta property="og:image:alt" content={og.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     {isHome && <script is:inline type="application/ld+json" set:html={orgJson} />}
-    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {(jsonLd ? [jsonLd].flat() : []).map((o) => (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(o)} />
+    ))}
   </head>
   <body class="flex min-h-svh flex-col">
     {/* Cloudflare (which proxies this domain) must not rewrite the email links: they stay plain
@@ -199,7 +201,7 @@ const orgJson = JSON.stringify({
               </li>
               <li>
                 <a class="inline-flex min-h-12 items-center underline" href="/costs/">
-                  Costs
+                  Guides
                 </a>
               </li>
               <li>

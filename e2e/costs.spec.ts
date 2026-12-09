@@ -125,6 +125,12 @@ test('the index lists the posts in two groups, in order, each a 48px link', asyn
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/costs/')
   await expect(page.locator('h1')).toHaveText('Renovation costs, rules and grants')
+  await expect(page).toHaveTitle('Guides | Q3 Interiors')
+  await expect(page.locator('main .eyebrow')).toHaveText('Guides')
+  await expect(
+    page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Guides' }),
+  ).toHaveAttribute('href', '/costs/')
+  await expect(page.getByRole('link', { name: 'Costs', exact: true })).toHaveCount(0)
   for (const group of ['costs', 'rules'] as const) {
     const titles = COST_POSTS.filter((s) => POSTS[s]?.group === group).map((s) => POSTS[s]!.title)
     await expect(page.locator(`#${group} li a`)).toHaveText(titles)
@@ -199,7 +205,22 @@ for (const slug of COST_POSTS) {
         '@type': 'Article',
         headline: post.title,
         datePublished: '2026-12-09',
+        articleSection: 'Guides',
       }),
+    )
+    expect(ld).toContainEqual(
+      expect.objectContaining({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          expect.objectContaining({ name: 'Home' }),
+          expect.objectContaining({ name: 'Guides', item: 'https://q3interiors.ie/costs/' }),
+          expect.objectContaining({ name: post.title }),
+        ],
+      }),
+    )
+    await expect(page.getByRole('link', { name: 'Guides' }).first()).toHaveAttribute(
+      'href',
+      '/costs/',
     )
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
     await expect(main).toContainText('Published 9 December 2026. Checked 9 December 2026.')

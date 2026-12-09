@@ -43,15 +43,31 @@ const jsonLd = {
     logo: { '@type': 'ImageObject', url: new URL('/brand/q3-full-black.svg', site).toString() },
   },
   image: new URL('/og/q3-og.png', site).toString(),
+  articleSection: 'Guides',
+}
+const breadcrumbs = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', site).toString() },
+    { '@type': 'ListItem', position: 2, name: 'Guides', item: new URL('/costs/', site).toString() },
+    { '@type': 'ListItem', position: 3, name: title, item: url },
+  ],
 }
 ---
 
-<Base title={title} description={description} ogType="article" jsonLd={jsonLd} bookHref="/#book">
+<Base
+  title={title}
+  description={description}
+  ogType="article"
+  jsonLd={[jsonLd, breadcrumbs]}
+  bookHref="/#book"
+>
   <article class="mx-auto max-w-page px-6 pt-6 pb-16 md:px-10 md:pt-10 md:pb-24">
     <div class="flex max-w-prose flex-col gap-6">
       <p>
         <a href="/costs/" class="inline-flex min-h-12 items-center gap-2 text-ink underline">
-          <span aria-hidden="true">←</span> Costs
+          <span aria-hidden="true">←</span> Guides
         </a>
       </p>
       <h1 class="text-section font-medium tracking-tight md:text-display">{title}</h1>

@@ -57,4 +57,4 @@ More on this in [can you build a dormer without planning permission](/costs/dorm
 
 Read the conditions for the class your work falls under, and note anything that does not fit. If in doubt, ask your council before you start, not after.
 
-We build extensions and convert attics. If you are planning either, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
+We build extensions, dormers and garden dwellings, and we convert attics. If you are planning any of these, start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.

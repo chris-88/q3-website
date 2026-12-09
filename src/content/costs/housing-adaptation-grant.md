@@ -61,4 +61,4 @@ When you talk to a builder about an adaptation, it helps to say:
 - whether a council grant is involved, and what stage the application is at;
 - any written report or plan the council has asked for.
 
-Start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
+We do grant-funded adaptations, and we build wet rooms, accessible showers and downstairs toilets. Start with a free 20-minute phone call, a free 60-minute site visit, or both. Most jobs need a site visit before we can price them.
