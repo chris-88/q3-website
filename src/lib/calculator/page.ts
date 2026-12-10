@@ -159,6 +159,20 @@ function partsList(parts: Calculation['rooms'][number]['parts']) {
   )
 }
 
+/** One labelled range on the result, when the industry and Q3 typical prices are shown together. */
+function priceBox(label: string, range: { low: number; high: number }, attr: string) {
+  return h(
+    'div',
+    {
+      class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
+      attrs: { [attr]: '' },
+    },
+    h('p', { class: 'font-medium', text: label }),
+    h('p', { class: 'text-title font-medium', text: formatRange(range.low, range.high) }),
+    h('p', { class: 'text-muted', text: 'VAT included' }),
+  )
+}
+
 /** Keeps what still fits a refreshed config: the job if it is still offered, parts it still has. */
 function reconcile(state: State, config: CalculatorConfig): State {
   if (!state.choice || !firstStepCards(config).includes(state.choice)) return emptyState()
@@ -750,29 +764,45 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           text: resultHeading(state, cfg),
           attrs: { 'data-step-heading': '', tabindex: '-1' },
         }),
-        h(
-          'div',
-          {
-            class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
-            attrs: { 'data-range': '' },
-          },
-          h('p', {
-            class: 'text-section font-medium',
-            text: formatRange(r.range.low, r.range.high),
-          }),
-          h('p', { class: 'font-medium', text: 'VAT included' }),
-          h('p', { class: 'text-muted', text: summary(state, cfg) }),
-        ),
-        r.industry &&
-          h('p', {
-            class: 'text-sm text-muted',
-            attrs: { 'data-industry': '' },
-            text: `Industry average for the same job: ${formatRange(r.industry.low, r.industry.high)}.`,
-          }),
-        h('p', {
-          attrs: { 'data-guide': '' },
-          text: `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
-        }),
+        ...(r.industry
+          ? [
+              // Chris, 2026-12-10: the industry typical price first, then Q3's, with equal
+              // weight. Just the two ranges: no difference worked out, no claim words.
+              h(
+                'div',
+                { class: 'grid gap-3 min-[480px]:grid-cols-2', attrs: { 'data-prices': '' } },
+                priceBox('Industry typical price', r.industry, 'data-industry'),
+                priceBox('Q3 typical price', r.range, 'data-range'),
+              ),
+              h('p', {
+                class: 'text-muted',
+                attrs: { 'data-summary': '' },
+                text: summary(state, cfg),
+              }),
+              h('p', {
+                attrs: { 'data-guide': '' },
+                text: `Guide prices, checked ${r.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`,
+              }),
+            ]
+          : [
+              h(
+                'div',
+                {
+                  class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
+                  attrs: { 'data-range': '' },
+                },
+                h('p', {
+                  class: 'text-section font-medium',
+                  text: formatRange(r.range.low, r.range.high),
+                }),
+                h('p', { class: 'font-medium', text: 'VAT included' }),
+                h('p', { class: 'text-muted', text: summary(state, cfg) }),
+              ),
+              h('p', {
+                attrs: { 'data-guide': '' },
+                text: `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
+              }),
+            ]),
         h('button', {
           class: `${quietLink} self-start`,
           attrs: { type: 'button' },
@@ -806,7 +836,13 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           h('h3', {
             class: 'text-title font-medium',
             attrs: { id: 'calc-parts' },
-            text: several ? 'What each room typically costs' : 'What each part typically costs',
+            text: r.industry
+              ? several
+                ? 'Q3 typical price, by room'
+                : 'Q3 typical price, by part'
+              : several
+                ? 'What each room typically costs'
+                : 'What each part typically costs',
           }),
           h('p', {
             class: 'text-sm text-muted',
