@@ -854,10 +854,17 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       text: resultHeading(state, cfg),
       attrs: { 'data-step-heading': '', tabindex: '-1' },
     })
-    const changeAnswers = (extra: string) =>
+    /**
+     * "Change my answers": on its own line (`own`), or joined to the summary line (`joined`, an
+     * inline link with no display utility of its own, so `hidden lg:inline` decides alone).
+     */
+    const changeAnswers = (form: 'own' | 'joined', extra = '') =>
       h('button', {
-        class: `${quietLink} self-start ${extra}`,
-        attrs: { type: 'button' },
+        class:
+          form === 'own'
+            ? `${quietLink} self-start ${extra}`
+            : `font-medium text-ink underline ${extra}`,
+        attrs: { type: 'button', 'data-change-answers': '' },
         text: 'Change my answers',
         on: { click: () => go(config && !hasStep3(state, config) ? 2 : 3) },
       })
@@ -910,9 +917,9 @@ export function runCalculator({ root, client, location }: RunOptions): void {
                 attrs: { 'aria-hidden': 'true' },
                 text: ' · ',
               }),
-              changeAnswers('hidden min-h-0 lg:inline'),
+              changeAnswers('joined', 'hidden lg:inline'),
             ),
-            changeAnswers('lg:hidden'),
+            changeAnswers('own', 'lg:hidden'),
           ),
           whySection(
             whyHeading([{ industry: r.industry, q3: r.range }]),
@@ -936,7 +943,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
             h('p', { class: 'font-medium', text: 'VAT included' }),
             h('p', { class: 'text-muted', text: summary(state, cfg) }),
           ),
-          changeAnswers(''),
+          changeAnswers('own'),
           actions(false),
         )
 
