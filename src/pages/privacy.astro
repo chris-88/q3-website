@@ -1,9 +1,11 @@
 ---
 import Base from '../layouts/Base.astro'
 import { loadBusiness } from '../lib/business'
+import { cleanPixelId } from '../lib/calculator/funnel'
 
 const business = await loadBusiness()
 const who = business?.legal_name ?? business?.trading_name ?? 'Q3 Interiors'
+const pixelId = cleanPixelId(process.env.META_PIXEL_ID) ?? ''
 const BOOKING_PRIVACY_URL = 'https://book.q3interiors.ie/#/privacy'
 ---
 
@@ -25,12 +27,14 @@ const BOOKING_PRIVACY_URL = 'https://book.q3interiors.ie/#/privacy'
           What this site collects
         </h2>
         <p>
-          Nothing, apart from the price calculator, below. The site has no forms, no cookies, no
-          analytics and no advertising trackers, and it stores nothing on your device.
+          Nothing, apart from the price calculator and its questions, below. The site has no forms
+          and no analytics. It sets no cookies of its own and stores nothing on your device, except
+          your answer if we ask about Meta (below).
         </p>
         <p>
           The fonts and photos come from this site, not from other companies. Apart from the two
-          services that run the site, below, opening a page does not tell anyone else you were here.
+          services that run the site, below, and Meta only if you say yes when we ask, opening a
+          page does not tell anyone else you were here.
         </p>
         <p>
           The site is hosted on GitHub Pages. Cloudflare carries traffic between your browser and
@@ -60,7 +64,59 @@ const BOOKING_PRIVACY_URL = 'https://book.q3interiors.ie/#/privacy'
           We keep them for up to 13 months. If you book a call or a site visit from the calculator,
           they are kept with your booking, and we see them before we talk to you.
         </p>
-        <p>Nothing is stored on your device: no cookie, and nothing in your browser's storage.</p>
+        <p>
+          The calculator stores nothing on your device: no cookie, and nothing in your browser's
+          storage.
+        </p>
+      </section>
+
+      <section
+        class="flex scroll-mt-6 flex-col gap-3"
+        aria-labelledby="questions-heading"
+        id="questions"
+      >
+        <h2 id="questions-heading" class="text-title font-medium">
+          The four questions
+        </h2>
+        <p>
+          After the price, the calculator asks four questions: where the home is, whose home it is,
+          when you would like the work to start, and whether the range is about what you planned to
+          spend. We save your answers with that calculation, without your name, and use them to
+          suggest whether a call now makes sense. They are kept the same way as the calculation.
+        </p>
+      </section>
+
+      <section class="flex scroll-mt-6 flex-col gap-3" aria-labelledby="meta-heading" id="meta">
+        <h2 id="meta-heading" class="text-title font-medium">
+          Meta
+        </h2>
+        <p>
+          On the page after the questions, we may ask: “Can we tell Meta you got this far?” If you
+          say yes, the page loads Meta’s pixel, which tells Meta you reached that page so our ads
+          can reach people planning work like yours. Meta sets a cookie to do it. Nothing from Meta
+          loads before you say yes, and nothing loads if you say no.
+        </p>
+        <p>
+          We keep your answer in your browser’s storage on this device, so we only ask once. You can
+          change it here at any time. Changing it to no stops the pixel loading from then on; to
+          remove a cookie Meta has already set, clear this site’s cookies in your browser.
+        </p>
+        <div
+          class="flex flex-col gap-3 rounded-control border border-edge bg-soft p-4"
+          data-consent-control
+          data-pixel-id={pixelId}
+          hidden
+        >
+          <p data-consent-status></p>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" class="btn btn-secondary px-3" data-consent-yes>
+              Yes, that’s fine
+            </button>
+            <button type="button" class="btn btn-secondary px-3" data-consent-no>
+              No thanks
+            </button>
+          </div>
+        </div>
       </section>
 
       <section class="flex flex-col gap-3" aria-labelledby="campaign">
@@ -136,3 +192,8 @@ const BOOKING_PRIVACY_URL = 'https://book.q3interiors.ie/#/privacy'
     </div>
   </article>
 </Base>
+
+<script>
+  import { runConsentControl } from '../lib/calculator/funnel-page'
+  runConsentControl(document)
+</script>
