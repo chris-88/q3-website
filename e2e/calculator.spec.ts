@@ -661,3 +661,37 @@ test('an extension, attic or garage says what moves its own price, not a bathroo
   await see(page).click()
   await expect(moves.first()).toHaveText('Raising and insulating the floor')
 })
+
+test('"Change my answers" shows once at every width, with and without the comparison', async ({
+  page,
+}) => {
+  const visible = () =>
+    page
+      .locator('[data-change-answers]')
+      .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).length)
+  await mockCalculator(page, { calculation: withIndustry })
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await bathroomToStep3(page)
+    await see(page).click()
+    await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
+    expect(await visible(), `with comparison at ${width}px`).toBe(1)
+    // On desktop it joins the summary line; on a phone it sits on its own line.
+    const inSummary = page.locator('[data-summary] [data-change-answers]')
+    if (width === 1280) await expect(inSummary).toBeVisible()
+    else await expect(inSummary).toBeHidden()
+  }
+})
+
+test('"Change my answers" shows once when the comparison is switched off', async ({ page }) => {
+  await mockCalculator(page)
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await bathroomToStep3(page)
+    await see(page).click()
+    const n = await page
+      .locator('[data-change-answers]')
+      .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).length)
+    expect(n, `switched off at ${width}px`).toBe(1)
+  }
+})
