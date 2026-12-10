@@ -71,6 +71,12 @@ test('the result leads to four questions instead of the booking buttons', async 
   await expect(heading).toHaveText('Where is the home?')
   await expect(heading).toBeFocused()
   await expect(page.locator('[data-progress]')).toHaveText('1 of 4')
+  // The questions have their own opening; the calculator's is gone once the price is seen.
+  await expect(page.locator('h1:visible')).toHaveText('Four quick questions')
+  await expect(page.getByText('So we know whether a call is the right next step.')).toBeVisible()
+  await expect(page.getByText('What does a job like yours cost?')).toHaveCount(0)
+  await expect(page.getByText('Three short questions, then')).toHaveCount(0)
+  await expect(page.locator('h1')).toHaveCount(1)
   for (const b of await page.locator('[data-answer]').all()) {
     const box = (await b.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)
@@ -173,6 +179,8 @@ test('back goes to the previous question with its answer kept, then to the resul
   await expect(page.locator('[data-answer="meath"]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('[data-question-back]').click()
   await expect(page.locator('[data-step-heading]')).toHaveText('Bathrooms like this typically cost')
+  // Back on the result, the calculator's own opening returns.
+  await expect(page.locator('h1:visible')).toHaveText('What does a job like yours cost?')
 })
 
 test('campaign tags carry through to the yes page and its booking links', async ({ page }) => {
