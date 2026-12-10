@@ -121,9 +121,7 @@ test('a bathroom, start to finish: the request, the result and the booking links
 })
 
 test('never calls the figure an estimate or a quote, in any state', async ({ page }) => {
-  await mockCalculator(page, {
-    calculation: { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } },
-  })
+  await mockCalculator(page, { calculation: withIndustry })
   const texts: string[] = []
   await bathroomToStep3(page)
   texts.push(await page.locator('main').innerText())
@@ -133,17 +131,78 @@ test('never calls the figure an estimate or a quote, in any state', async ({ pag
   for (const t of texts) expect(t).not.toMatch(/estimat|quot|rough guide|guarantee|fixed price/i)
 })
 
-test('the industry comparison shows quietly under the range only when the response carries it', async ({
+const withIndustry = { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } }
+const GUIDE_BOTH =
+  'Guide prices, checked December 2026. Neither is our price for your job: most jobs need a site visit before we can price them.'
+
+test('with the industry figure: two labelled prices, industry first, Q3 second', async ({
   page,
 }) => {
-  await mockCalculator(page, {
-    calculation: { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } },
-  })
+  await mockCalculator(page, { calculation: withIndustry })
   await bathroomToStep3(page)
   await see(page).click()
-  await expect(page.locator('[data-industry]')).toHaveText(
-    'Industry average for the same job: €9,500 – €14,000.',
+  await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
+  const boxes = page.locator('[data-prices] > div')
+  await expect(boxes).toHaveCount(2)
+  await expect(boxes.nth(0)).toHaveText(/^Industry typical price€9,500 – €14,000VAT included$/)
+  await expect(boxes.nth(1)).toHaveText(/^Q3 typical price€9,000 – €13,000VAT included$/)
+  await expect(page.locator('[data-guide]')).toHaveText(GUIDE_BOTH)
+  await expect(page.locator('[data-summary]')).toHaveText(
+    'Typical bathroom, about 5 m², 7 of 7 usual parts',
   )
+  await expect(page.getByText('Industry average for the same job')).toHaveCount(0)
+  // The breakdown is Q3's.
+  await expect(page.locator('#calc-parts')).toHaveText('Q3 typical price, by part')
+  // Just the two ranges: no claim words, no percentage, no difference.
+  const main = await page.locator('main').innerText()
+  expect(main).not.toMatch(/cheaper|save|saving|below|above|average|%|differen|estimat|quot/i)
+  expect(await axe(page)).toEqual([])
+})
+
+test('the two prices stack on a phone and sit side by side from 480px', async ({ page }) => {
+  await mockCalculator(page, { calculation: withIndustry })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await bathroomToStep3(page)
+  await see(page).click()
+  const boxes = page.locator('[data-prices] > div')
+  let [a, b] = await boxes.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
+  expect(b!.top).toBeGreaterThan(a!.bottom - 1)
+  expect(await noSideways(page)).toBeLessThanOrEqual(0)
+  await page.setViewportSize({ width: 480, height: 844 })
+  ;[a, b] = await boxes.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
+  expect(Math.round(a!.top)).toBe(Math.round(b!.top))
+  expect(b!.left).toBeGreaterThan(a!.right - 1)
+  expect(Math.round(a!.width)).toBe(Math.round(b!.width))
+  await page.setViewportSize({ width: 320, height: 700 })
+  expect(await noSideways(page)).toBeLessThanOrEqual(0)
+})
+
+test('without the industry figure the result is unchanged: one range, the single guide line', async ({
+  page,
+}) => {
+  await mockCalculator(page)
+  await bathroomToStep3(page)
+  await see(page).click()
+  await expect(page.locator('[data-prices]')).toHaveCount(0)
+  await expect(page.locator('[data-industry]')).toHaveCount(0)
+  await expect(page.locator('[data-range]')).toContainText('€9,000 – €13,000')
+  await expect(page.locator('[data-guide]')).toHaveText(GUIDE)
+  await expect(page.locator('#calc-parts')).toHaveText('What each part typically costs')
+  await expect(page.getByText('Q3 typical price')).toHaveCount(0)
+})
+
+test('an extension with the industry figure: two prices, no breakdown', async ({ page }) => {
+  await mockCalculator(page, {
+    calculation: { ...fixtureExtension, industry: { low_eur: 67000, high_eur: 85000 } },
+  })
+  await page.goto(`${CALC_PATH}?job=extension`)
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await see(page).click()
+  await expect(heading(page)).toHaveText('Extensions like this typically cost')
+  await expect(page.locator('[data-prices] > div').nth(0)).toContainText('€67,000 – €85,000')
+  await expect(page.locator('[data-prices] > div').nth(1)).toContainText('€64,000 – €81,000')
+  await expect(page.locator('[data-summary]')).toHaveText('Typical extension, about 25 m²')
+  await expect(page.locator('#calc-parts')).toHaveCount(0)
 })
 
 test('?job= opens at the size step and &from= goes to the calculation', async ({ page }) => {
