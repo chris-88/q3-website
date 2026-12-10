@@ -128,53 +128,97 @@ test('never calls the figure an estimate or a quote, in any state', async ({ pag
   await see(page).click()
   await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
   texts.push(await page.locator('main').innerText())
-  for (const t of texts) expect(t).not.toMatch(/estimat|quot|rough guide|guarantee|fixed price/i)
+  for (const t of texts)
+    expect(t).not.toMatch(/estimat|quot|rough guide|guarantee|fixed price|cheapest|%/i)
 })
 
 const withIndustry = { ...fixtureCalculation, industry: { low_eur: 9500, high_eur: 14000 } }
 const GUIDE_BOTH =
   'Guide prices, checked December 2026. Neither is our price for your job: most jobs need a site visit before we can price them.'
 
-test('with the industry figure: two labelled prices, industry first, Q3 second', async ({
+const SAME_JOB = 'Both are for the same job, to the same standard. VAT included.'
+const WHY = [
+  'LabourWe plan the work so each trade comes in when the job is ready for them, and nobody is paid to wait.',
+  'MaterialsWe order what your job needs, when it needs it, so less is wasted or sent back.',
+  'Running the jobOne person runs your job from the first visit to the finish, to one plan.',
+  'Right first timeWe check each stage before the next one starts, so nothing has to be done twice.',
+]
+/** UX review 12's exact wording is allowed; these stay banned. */
+const STILL_BANNED = /cheapest|cheaper|\bsave\b|saving|guarantee|%|estimat|quot|differen/i
+
+test('with the industry figure: two ranges on one scale, the four items, the plural lines', async ({
   page,
 }) => {
   await mockCalculator(page, { calculation: withIndustry })
   await bathroomToStep3(page)
   await see(page).click()
   await expect(heading(page)).toHaveText('Bathrooms like this typically cost')
-  const boxes = page.locator('[data-prices] > div')
-  await expect(boxes).toHaveCount(2)
-  await expect(boxes.nth(0)).toHaveText(/^Industry typical price€9,500 – €14,000VAT included$/)
-  await expect(boxes.nth(1)).toHaveText(/^Q3 typical price€9,000 – €13,000VAT included$/)
-  await expect(page.locator('[data-guide]')).toHaveText(GUIDE_BOTH)
-  await expect(page.locator('[data-summary]')).toHaveText(
+  const rows = page.locator('[data-compare] [data-row]')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0).locator('[data-label]')).toHaveText('Typical in Ireland')
+  await expect(rows.nth(0).locator('[data-value]')).toHaveText('€9,500 – €14,000')
+  await expect(rows.nth(1).locator('[data-label]')).toHaveText('Typical with Q3')
+  await expect(rows.nth(1).locator('[data-value]')).toHaveText('€9,000 – €13,000')
+  // Bars sit on the shared scale (a quarter of the combined spread each side) and are hidden.
+  await expect(page.locator('[data-bar="industry"]')).toHaveAttribute(
+    'style',
+    'left:23.3%;width:60%',
+  )
+  await expect(page.locator('[data-bar="q3"]')).toHaveAttribute('style', 'left:16.7%;width:53.3%')
+  for (const t of await page.locator('[data-bar]').all())
+    await expect(t.locator('..')).toHaveAttribute('aria-hidden', 'true')
+  await expect(page.locator('[data-same-job]')).toHaveText(SAME_JOB)
+  await expect(page.locator('[data-summary]')).toContainText(
     'Typical bathroom, about 5 m², 7 of 7 usual parts',
   )
-  await expect(page.getByText('Industry average for the same job')).toHaveCount(0)
-  // The breakdown is Q3's.
-  await expect(page.locator('#calc-parts')).toHaveText('Q3 typical price, by part')
-  // Just the two ranges: no claim words, no percentage, no difference.
-  const main = await page.locator('main').innerText()
-  expect(main).not.toMatch(/cheaper|save|saving|below|above|average|%|differen|estimat|quot/i)
+  await expect(page.locator('#calc-why')).toHaveText('How we keep the price down')
+  await expect(page.locator('[data-why] li')).toHaveText(WHY)
+  await expect(page.locator('[data-guide]')).toHaveText(GUIDE_BOTH)
+  await expect(
+    page.getByText('We’ll see the ranges you saw here, so you won’t need to explain them again.'),
+  ).toBeVisible()
+  await expect(page.locator('#calc-parts')).toHaveText('With Q3, part by part')
+  // On a phone the four items come before the guide line and the button.
+  const why = await page.locator('[data-why]').boundingBox()
+  const guide = await page.locator('[data-guide]').boundingBox()
+  expect(why!.y).toBeLessThan(guide!.y)
+  expect(await page.locator('main').innerText()).not.toMatch(STILL_BANNED)
   expect(await axe(page)).toEqual([])
 })
 
-test('the two prices stack on a phone and sit side by side from 480px', async ({ page }) => {
+test('on desktop the four items sit beside the comparison and the button stays up', async ({
+  page,
+}) => {
   await mockCalculator(page, { calculation: withIndustry })
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 1280, height: 900 })
   await bathroomToStep3(page)
   await see(page).click()
-  const boxes = page.locator('[data-prices] > div')
-  let [a, b] = await boxes.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
-  expect(b!.top).toBeGreaterThan(a!.bottom - 1)
-  expect(await noSideways(page)).toBeLessThanOrEqual(0)
-  await page.setViewportSize({ width: 480, height: 844 })
-  ;[a, b] = await boxes.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
-  expect(Math.round(a!.top)).toBe(Math.round(b!.top))
-  expect(b!.left).toBeGreaterThan(a!.right - 1)
-  expect(Math.round(a!.width)).toBe(Math.round(b!.width))
+  const cmp = (await page.locator('[data-compare]').boundingBox())!
+  const why = (await page.locator('[data-why]').boundingBox())!
+  const call = (await page.locator('[data-book="call"]').boundingBox())!
+  expect(why.x).toBeGreaterThan(cmp.x + cmp.width)
+  expect(call.x).toBeLessThan(why.x)
+  expect(call.y + call.height).toBeLessThan(900)
+  // "Change my answers" joins the summary line.
+  await expect(
+    page.locator('[data-summary]').getByRole('button', { name: 'Change my answers' }),
+  ).toBeVisible()
   await page.setViewportSize({ width: 320, height: 700 })
   expect(await noSideways(page)).toBeLessThanOrEqual(0)
+})
+
+test('when the two ranges are the same the heading says how we run your job', async ({ page }) => {
+  await mockCalculator(page, {
+    calculation: { ...fixtureCalculation, industry: { low_eur: 9000, high_eur: 13000 } },
+  })
+  await bathroomToStep3(page)
+  await see(page).click()
+  await expect(page.locator('#calc-why')).toHaveText('How we run your job')
+  await expect(page.locator('[data-why] li')).toHaveText(WHY)
+  await expect(page.locator('[data-bar="industry"]')).toHaveAttribute(
+    'style',
+    (await page.locator('[data-bar="q3"]').getAttribute('style')) ?? '',
+  )
 })
 
 test('without the industry figure the result is unchanged: one range, the single guide line', async ({
@@ -183,15 +227,22 @@ test('without the industry figure the result is unchanged: one range, the single
   await mockCalculator(page)
   await bathroomToStep3(page)
   await see(page).click()
-  await expect(page.locator('[data-prices]')).toHaveCount(0)
-  await expect(page.locator('[data-industry]')).toHaveCount(0)
+  await expect(page.locator('[data-compare]')).toHaveCount(0)
+  await expect(page.locator('[data-why]')).toHaveCount(0)
   await expect(page.locator('[data-range]')).toContainText('€9,000 – €13,000')
   await expect(page.locator('[data-guide]')).toHaveText(GUIDE)
   await expect(page.locator('#calc-parts')).toHaveText('What each part typically costs')
-  await expect(page.getByText('Q3 typical price')).toHaveCount(0)
+  const main = await page.locator('main').innerText()
+  for (const w of ['Typical in Ireland', 'Typical with Q3', 'same standard', 'keep the price down'])
+    expect(main).not.toContain(w)
+  await expect(
+    page.getByText('We’ll see the range you saw here, so you won’t need to explain it again.'),
+  ).toBeVisible()
 })
 
-test('an extension with the industry figure: two prices, no breakdown', async ({ page }) => {
+test('an extension with the industry figure: the scale, the four items, no breakdown', async ({
+  page,
+}) => {
   await mockCalculator(page, {
     calculation: { ...fixtureExtension, industry: { low_eur: 67000, high_eur: 85000 } },
   })
@@ -199,10 +250,11 @@ test('an extension with the industry figure: two prices, no breakdown', async ({
   await page.locator('label', { hasText: 'Typical' }).click()
   await see(page).click()
   await expect(heading(page)).toHaveText('Extensions like this typically cost')
-  await expect(page.locator('[data-prices] > div').nth(0)).toContainText('€67,000 – €85,000')
-  await expect(page.locator('[data-prices] > div').nth(1)).toContainText('€64,000 – €81,000')
-  await expect(page.locator('[data-summary]')).toHaveText('Typical extension, about 25 m²')
+  await expect(page.locator('[data-row="industry"] [data-value]')).toHaveText('€67,000 – €85,000')
+  await expect(page.locator('[data-row="q3"] [data-value]')).toHaveText('€64,000 – €81,000')
+  await expect(page.locator('[data-summary]')).toContainText('Typical extension, about 25 m²')
   await expect(page.locator('#calc-parts')).toHaveCount(0)
+  await expect(page.locator('#calc-why')).toHaveText('How we keep the price down')
 })
 
 test('?job= opens at the size step and &from= goes to the calculation', async ({ page }) => {

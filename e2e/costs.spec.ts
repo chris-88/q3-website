@@ -160,9 +160,9 @@ test('no post shows a calculator figure without both labels', async ({ page }) =
     )
     for (const p of pairs) {
       expect(p.ranges, slug).toBe(2)
-      expect(p.text.indexOf('Industry typical price'), slug).toBeGreaterThan(-1)
-      expect(p.text.indexOf('Q3 typical price'), slug).toBeGreaterThan(
-        p.text.indexOf('Industry typical price'),
+      expect(p.text.indexOf('Typical in Ireland'), slug).toBeGreaterThan(-1)
+      expect(p.text.indexOf('Typical with Q3'), slug).toBeGreaterThan(
+        p.text.indexOf('Typical in Ireland'),
       )
     }
     // Any € range anywhere in the answer box sits inside a labelled pair.
@@ -171,10 +171,7 @@ test('no post shows a calculator figure without both labels', async ({ page }) =
       .evaluateAll((els) =>
         els.flatMap((box) =>
           [...box.querySelectorAll('p')]
-            .filter(
-              (p) =>
-                /€[\d,]+/.test(p.textContent ?? '') && !p.closest('[data-industry], [data-q3]'),
-            )
+            .filter((p) => /€[\d,]+/.test(p.textContent ?? '') && !p.closest('[data-row]'))
             .map((p) => p.textContent),
         ),
       )
@@ -219,34 +216,42 @@ for (const slug of COST_POSTS) {
     const box = page.locator('[data-figure]')
     let outside = await main.innerText()
     if (post.figures) {
-      // Every figure is the pair, industry first and Q3 second, never one without the other.
+      // Every figure is the two ranges on one scale, Ireland first and Q3 second (review 12).
       const pairs = box.locator('[data-figure-pair]')
       await expect(pairs).toHaveCount(post.figures.length)
       for (const [n, k] of post.figures.entries()) {
         const f = data.figures[k]
         const pair = pairs.nth(n)
         await expect(pair.locator('p').first()).toHaveText(`${f.typicalCase}:`)
-        const boxes = pair.locator('[data-industry], [data-q3]')
-        await expect(boxes).toHaveCount(2)
-        await expect(boxes.nth(0)).toHaveText(
-          `Industry typical price${euro(f.industry.low)} – ${euro(f.industry.high)}VAT included`,
+        const rows = pair.locator('[data-compare] [data-row]')
+        await expect(rows).toHaveCount(2)
+        await expect(rows.nth(0).locator('[data-label]')).toHaveText('Typical in Ireland')
+        await expect(rows.nth(0).locator('[data-value]')).toHaveText(
+          `${euro(f.industry.low)} – ${euro(f.industry.high)}`,
         )
-        await expect(boxes.nth(1)).toHaveText(
-          `Q3 typical price${euro(f.q3.low)} – ${euro(f.q3.high)}VAT included`,
+        await expect(rows.nth(1).locator('[data-label]')).toHaveText('Typical with Q3')
+        await expect(rows.nth(1).locator('[data-value]')).toHaveText(
+          `${euro(f.q3.low)} – ${euro(f.q3.high)}`,
         )
       }
-      // Two jobs are never added into one number.
-      if (post.figures.length > 1)
-        await expect(box.locator('[data-separate]')).toContainText('They are not added together.')
+      await expect(box.locator('[data-same-job]')).toHaveText(
+        post.figures.length > 1
+          ? 'Two separate jobs, each priced on its own; they are not added together. In each, both figures are for the same job, to the same standard. VAT included.'
+          : 'Both are for the same job, to the same standard. VAT included.',
+      )
       await expect(box.locator('[data-guide]')).toHaveText(
         `Guide prices, checked ${data.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`,
       )
-      // Just the two ranges: no claim words, no percentage, no difference.
-      await expect(box).not.toContainText(/cheaper|save|saving|below|above|average|%|differen/i)
-      await expect(box).not.toContainText(/estimat|quot/i)
+      // The four items, once, with the heading the ranges call for.
+      await expect(page.locator('[data-why]')).toHaveCount(1)
+      await expect(page.locator('[data-why] h2')).toHaveText('How we keep the price down')
+      await expect(page.locator('[data-why] li')).toHaveCount(4)
+      // Review 12's words are allowed; these stay banned.
+      await expect(box).not.toContainText(/cheapest|cheaper|\bsave\b|saving|guarantee|%|differen/i)
       outside = outside.replace(await box.innerText(), '')
     } else {
       await expect(box).toHaveCount(0)
+      await expect(page.locator('[data-why]')).toHaveCount(0)
     }
 
     // No price anywhere else; only the official grant amounts this post quotes.
