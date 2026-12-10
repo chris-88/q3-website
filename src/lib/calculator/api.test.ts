@@ -82,3 +82,31 @@ describe('calculator client', () => {
     await expect(client(offline).config()).rejects.toMatchObject({ kind: 'offline' })
   })
 })
+
+describe('the qualifying questions', () => {
+  it('reads questions from config by the contract’s ids', async () => {
+    const { fixtureQuestions } = await import('./fixture')
+    const config = await client(
+      respond(200, { ...fixtureConfig, questions: fixtureQuestions }),
+    ).config()
+    expect(config.questions.map((q) => q.key)).toEqual(['where', 'home', 'start', 'budget'])
+    expect(config.questions[0]?.answers[4]).toEqual({ key: 'elsewhere', label: 'Somewhere else' })
+  })
+
+  it('leaves the questions out when the backend sends none', async () => {
+    const config = await client(respond(200, fixtureConfig)).config()
+    expect(config.questions).toEqual([])
+  })
+
+  it('sends qualify and reads its outcome', async () => {
+    const f = respond(200, { outcome: 'no', reason: 'area' })
+    const out = await client(f).qualify({ id: 'x', answers: { where: 'elsewhere' } })
+    expect(out).toEqual({ outcome: 'no', reason: 'area' })
+    expect(f).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({ action: 'qualify', id: 'x', answers: { where: 'elsewhere' } }),
+      }),
+    )
+  })
+})

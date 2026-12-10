@@ -5,6 +5,9 @@ import {
   type CalculateRequest,
   type Calculation,
   type CalculatorConfig,
+  type QualifyOutcome,
+  type QualifyRequest,
+  qualifySchema,
 } from './contract'
 
 /** Why a call failed, in the page's terms (docs/calculator.md "Errors"). */
@@ -32,6 +35,7 @@ export interface ClientOptions {
 export interface CalculatorClient {
   config(): Promise<CalculatorConfig>
   calculate(request: CalculateRequest): Promise<Calculation>
+  qualify(request: QualifyRequest): Promise<QualifyOutcome>
 }
 
 async function errorFor(res: Response): Promise<CalculatorError> {
@@ -57,7 +61,11 @@ export function createClient(options: ClientOptions): CalculatorClient {
   const fetchImpl = options.fetchImpl ?? fetch
   const timeoutMs = options.timeoutMs ?? 15_000
 
-  async function call<S extends z.ZodType>(body: unknown, schema: S): Promise<z.output<S>> {
+  async function call<S extends z.ZodType>(
+    body: unknown,
+    schema: S,
+    ms: number = timeoutMs,
+  ): Promise<z.output<S>> {
     let res: Response
     try {
       res = await fetchImpl(url, {
@@ -68,7 +76,7 @@ export function createClient(options: ClientOptions): CalculatorClient {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(ms),
       })
     } catch (error) {
       const name = error instanceof Error ? error.name : ''
@@ -89,5 +97,6 @@ export function createClient(options: ClientOptions): CalculatorClient {
   return {
     config: () => call({ action: 'config' }, configSchema),
     calculate: (request) => call({ action: 'calculate', ...request }, calculationSchema),
+    qualify: (request) => call({ action: 'qualify', ...request }, qualifySchema, 8_000),
   }
 }
