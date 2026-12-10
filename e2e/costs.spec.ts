@@ -149,6 +149,39 @@ const OFFICIAL =
 const BANNED =
   /build ?me|untangle|\bbark\b|scsi|conwell|hb architects|houserenovations|irish times|renovation dublin|credit union|designtransition|osholding|dwco|boards\.ie|journal\.ie|permission\.ie|homeupgrade|atticlist|archaus|brightdesigns|cheaper|testimonial|review|guarantee|award|since 20\d\d|years in business|\d+ (jobs|projects|homes)|estimating tool|through q3|subcontract|contractor|tradesperson|quotation|full quote|formal quote|estimated range|rough guide|indicative|fixed price|one team|—/i
 
+test('no post shows a calculator figure without both labels', async ({ page }) => {
+  for (const slug of COST_POSTS) {
+    await page.goto(`/costs/${slug}/`)
+    const pairs = await page.locator('[data-figure-pair]').evaluateAll((els) =>
+      els.map((e) => ({
+        text: (e as HTMLElement).innerText,
+        ranges: ((e as HTMLElement).innerText.match(/€[\d,]+ – €[\d,]+/g) ?? []).length,
+      })),
+    )
+    for (const p of pairs) {
+      expect(p.ranges, slug).toBe(2)
+      expect(p.text.indexOf('Industry typical price'), slug).toBeGreaterThan(-1)
+      expect(p.text.indexOf('Q3 typical price'), slug).toBeGreaterThan(
+        p.text.indexOf('Industry typical price'),
+      )
+    }
+    // Any € range anywhere in the answer box sits inside a labelled pair.
+    const loose = await page
+      .locator('[data-figure]')
+      .evaluateAll((els) =>
+        els.flatMap((box) =>
+          [...box.querySelectorAll('p')]
+            .filter(
+              (p) =>
+                /€[\d,]+/.test(p.textContent ?? '') && !p.closest('[data-industry], [data-q3]'),
+            )
+            .map((p) => p.textContent),
+        ),
+      )
+    expect(loose, slug).toEqual([])
+  }
+})
+
 test('every post is in the list', () => {
   expect(Object.keys(POSTS).toSorted()).toEqual([...COST_POSTS].toSorted())
 })
@@ -186,19 +219,30 @@ for (const slug of COST_POSTS) {
     const box = page.locator('[data-figure]')
     let outside = await main.innerText()
     if (post.figures) {
-      const lines = box.locator('[data-figure-line]')
-      await expect(lines).toHaveText(
-        post.figures.map((k) => {
-          const f = data.figures[k]
-          return `${f.typicalCase} typically costs ${euro(f.low)} – ${euro(f.high)}, VAT included.`
-        }),
-      )
-      // Two ranges are never added into one number.
+      // Every figure is the pair, industry first and Q3 second, never one without the other.
+      const pairs = box.locator('[data-figure-pair]')
+      await expect(pairs).toHaveCount(post.figures.length)
+      for (const [n, k] of post.figures.entries()) {
+        const f = data.figures[k]
+        const pair = pairs.nth(n)
+        await expect(pair.locator('p').first()).toHaveText(`${f.typicalCase}:`)
+        const boxes = pair.locator('[data-industry], [data-q3]')
+        await expect(boxes).toHaveCount(2)
+        await expect(boxes.nth(0)).toHaveText(
+          `Industry typical price${euro(f.industry.low)} – ${euro(f.industry.high)}VAT included`,
+        )
+        await expect(boxes.nth(1)).toHaveText(
+          `Q3 typical price${euro(f.q3.low)} – ${euro(f.q3.high)}VAT included`,
+        )
+      }
+      // Two jobs are never added into one number.
       if (post.figures.length > 1)
         await expect(box.locator('[data-separate]')).toContainText('They are not added together.')
       await expect(box.locator('[data-guide]')).toHaveText(
-        `A guide price, checked ${data.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
+        `Guide prices, checked ${data.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`,
       )
+      // Just the two ranges: no claim words, no percentage, no difference.
+      await expect(box).not.toContainText(/cheaper|save|saving|below|above|average|%|differen/i)
       await expect(box).not.toContainText(/estimat|quot/i)
       outside = outside.replace(await box.innerText(), '')
     } else {
