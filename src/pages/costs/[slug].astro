@@ -1,6 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
+import HowWeKeepThePriceDown from '../../components/HowWeKeepThePriceDown.astro'
+import PriceComparison from '../../components/PriceComparison.astro'
+import { SAME_JOB, TWO_JOBS, whyHeading } from '../../lib/comparison'
 import { calculatorHref, costsPath, ctaFor, figureFor } from '../../lib/costs'
 
 export async function getStaticPaths() {
@@ -23,6 +26,12 @@ const { Content } = await render(post)
 // One or more guide ranges, each shown on its own and never added together.
 const figures = figureKey ? [figureKey].flat().map(figureFor) : []
 const checkedLabel = figures[0]?.checkedLabel
+// UX review 12: with the industry figure, each job is the shared-scale block, and the four ways
+// we keep the price down appear once (after the block, or after the body for two jobs).
+const compared = figures.length > 0 && figures.every((f) => f.industry)
+const why = whyHeading(
+  figures.flatMap((f) => (f.industry ? [{ industry: f.industry, q3: f.q3 }] : [])),
+)
 const site = Astro.site ?? new URL('https://q3interiors.ie')
 const url = new URL(costsPath(slug), site).toString()
 const day = (d: Date) => d.toISOString().slice(0, 10)
@@ -83,37 +92,32 @@ const breadcrumbs = {
           {figures.map((f) => (
             <div class="flex flex-col gap-3" data-figure-pair>
               <p class="text-lg">{`${f.typicalCase}:`}</p>
-              <div class="grid gap-3 min-[480px]:grid-cols-2">
+              {f.industry ? (
+                <PriceComparison industry={f.industry} q3={f.q3} />
+              ) : (
                 <div
                   class="flex flex-col gap-1 rounded-control border-2 border-ink p-5"
-                  data-industry
+                  data-q3-only
                 >
-                  <p class="font-medium">Industry typical price</p>
-                  <p class="text-title font-medium">{f.industryRange}</p>
-                  <p class="text-muted">VAT included</p>
+                  <p class="text-section font-medium">{f.q3Range}</p>
+                  <p class="font-medium">VAT included</p>
                 </div>
-                <div class="flex flex-col gap-1 rounded-control border-2 border-ink p-5" data-q3>
-                  <p class="font-medium">Q3 typical price</p>
-                  <p class="text-title font-medium">{f.q3Range}</p>
-                  <p class="text-muted">VAT included</p>
-                </div>
-              </div>
+              )}
             </div>
           ))}
-          {figures.length > 1 && (
-            <p data-separate>
-              These are two separate jobs, each with its own guide prices. They are not added
-              together.
-            </p>
-          )}
+          {compared && <p data-same-job>{figures.length > 1 ? TWO_JOBS : SAME_JOB}</p>}
           <p class="text-muted" data-guide>
-            {`Guide prices, checked ${checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`}
+            {compared
+              ? `Guide prices, checked ${checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`
+              : `A guide price, checked ${checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`}
           </p>
         </div>
       )}
+      {compared && figures.length === 1 && <HowWeKeepThePriceDown heading={why} />}
       <div class="post flex flex-col gap-4">
         <Content />
       </div>
+      {compared && figures.length > 1 && <HowWeKeepThePriceDown heading={why} />}
       <p class="text-sm text-muted">
         {`Published ${longDay(published)}. Checked ${longDay(checked)}.`}
       </p>

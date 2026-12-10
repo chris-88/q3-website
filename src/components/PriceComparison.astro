@@ -1,0 +1,50 @@
+---
+import { LABEL_INDUSTRY, LABEL_Q3, sharedScale, type Range } from '../lib/comparison'
+import { formatRange } from '../lib/calculator/state'
+
+/**
+ * The two ranges on one shared scale (UX review 12): the same block as the calculator result
+ * (`comparisonBlock` in src/lib/calculator/page.ts). The bars are decorative; the text carries it.
+ */
+interface Props {
+  industry: Range
+  q3: Range
+}
+const { industry, q3 } = Astro.props
+const scale = sharedScale(industry, q3)
+const rows = [
+  { key: 'industry', label: LABEL_INDUSTRY, range: industry, bar: scale.industry },
+  { key: 'q3', label: LABEL_Q3, range: q3, bar: scale.q3 },
+] as const
+---
+
+<div
+  class="flex flex-col gap-5 border-t-2 border-b border-ink border-b-rule pt-4 pb-5"
+  data-compare
+>
+  {rows.map((r) => (
+    <div class="flex flex-col gap-2" data-row={r.key}>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+        <p class={r.key === 'q3' ? 'text-ink' : 'text-muted'} data-label>
+          {r.label}
+        </p>
+        <p
+          class={r.key === 'q3' ? 'text-section font-medium text-ink' : 'text-title text-muted'}
+          data-value
+        >
+          {formatRange(r.range.low, r.range.high)}
+        </p>
+      </div>
+      <div class="relative h-2.5 border-t border-dotted border-rule" aria-hidden="true">
+        <span
+          class:list={[
+            'absolute top-0 h-2.5 rounded-sm',
+            r.key === 'q3' ? 'bg-ink' : 'bg-[#BDBDBD]',
+          ]}
+          data-bar={r.key}
+          style={`left:${r.bar.left}%;width:${r.bar.width}%`}
+        />
+      </div>
+    </div>
+  ))}
+</div>

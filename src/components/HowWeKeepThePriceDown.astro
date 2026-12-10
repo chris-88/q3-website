@@ -1,0 +1,23 @@
+---
+import { HOW_WE_KEEP_IT_DOWN } from '../lib/comparison'
+
+/** The four items from UX review 12, under the heading the two ranges call for. */
+interface Props {
+  heading: string
+}
+const { heading } = Astro.props
+---
+
+<section class="flex max-w-prose flex-col" aria-labelledby="why-q3" data-why>
+  <h2 id="why-q3" class="pb-3 text-title font-medium">
+    {heading}
+  </h2>
+  <ul class="flex flex-col">
+    {HOW_WE_KEEP_IT_DOWN.map((item) => (
+      <li class="flex flex-col gap-1 border-t border-rule py-3">
+        <span class="font-medium">{item.title}</span>
+        <span>{item.text}</span>
+      </li>
+    ))}
+  </ul>
+</section>
