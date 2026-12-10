@@ -1,0 +1,9 @@
+{
+  "note": "The sales video on the yes page (/price-calculator/next-step/). It shows only when approved is true: set it once Chris has signed the video off, with src and poster as files under public/ (for example /video/vsl-1.mp4 and /video/vsl-1.jpg) and their real pixel size. 4:5.",
+  "approved": false,
+  "title": "How we run a job",
+  "src": "",
+  "poster": "",
+  "width": 1080,
+  "height": 1350
+}

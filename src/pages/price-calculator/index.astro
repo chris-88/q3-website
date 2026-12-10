@@ -1,6 +1,6 @@
 ---
-import Base from '../layouts/Base.astro'
-import { bookingLink } from '../lib/booking'
+import Base from '../../layouts/Base.astro'
+import { bookingLink } from '../../lib/booking'
 
 // The site's one interactive page. It draws itself from the booking backend's `calculator`
 // function (`config`) and gets every figure from it (`calculate`); it holds no rates. The anon key
@@ -41,8 +41,8 @@ const fallbackCall = bookingLink('call', 'calculator')
 </Base>
 
 <script>
-  import { createClient } from '../lib/calculator/api'
-  import { runCalculator } from '../lib/calculator/page'
+  import { createClient } from '../../lib/calculator/api'
+  import { runCalculator } from '../../lib/calculator/page'
 
   const root = document.querySelector<HTMLElement>('[data-calculator]')
   if (root) {
