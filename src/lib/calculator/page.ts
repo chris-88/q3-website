@@ -1,4 +1,5 @@
 import { bookingLink } from '../booking'
+import { cleanCalc, funnelUrl } from './funnel'
 import { campaignFrom, withCampaign } from '../campaign'
 import { CalculatorError, type CalculatorClient, type CalculatorErrorKind } from './api'
 import {
@@ -280,6 +281,10 @@ function reconcile(state: State, config: CalculatorConfig): State {
   return { ...state, parts, rooms, level }
 }
 
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+/** "four quick questions": small counts as words. */
+const countWord = (n: number) => WORDS[n] ?? String(n)
+
 export interface RunOptions {
   root: HTMLElement
   client: CalculatorClient
@@ -297,6 +302,10 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   let callError: CalculatorErrorKind | null = null
   let customOpen = false
   let focusNext: 'heading' | 'error' | null = null
+  // The qualifying questions after the result (funnel brief, 2026-12-10).
+  let qIndex: number | null = null
+  let qAnswers: Record<string, string> = {}
+  let qualifying = false
 
   /** A booking link, with the visitor's campaign tags carried as on every other page. */
   const book = (appointment: 'call' | 'visit', calc: string | null) => {
@@ -495,6 +504,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function view(cfg: CalculatorConfig): HTMLElement {
+    if (state.step === 'result' && result && qIndex !== null) return questionView(cfg, result)
     if (state.step === 'result' && result) return resultView(cfg, result)
     // The steps keep a reading column; the result may use the page's width.
     const step = state.step === 2 ? step2(cfg) : state.step === 3 ? step3(cfg) : step1(cfg)
@@ -836,6 +846,93 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     )
   }
 
+  /** One qualifying question: tap an answer to move on; the last one asks the backend. */
+  function questionView(cfg: CalculatorConfig, r: Calculation) {
+    const total = cfg.questions.length
+    const i = Math.min(qIndex ?? 0, total - 1)
+    const q = cfg.questions[i]!
+    return h(
+      'div',
+      { class: 'flex max-w-[40rem] flex-col gap-6' },
+      h(
+        'div',
+        { class: 'flex flex-col gap-1' },
+        h('p', {
+          class: 'text-sm text-muted',
+          attrs: { 'data-progress': '' },
+          text: `${i + 1} of ${total}`,
+        }),
+        h('h2', {
+          class: 'text-section font-medium',
+          text: q.label,
+          attrs: { 'data-step-heading': '', tabindex: '-1', id: 'calc-question' },
+        }),
+      ),
+      h(
+        'ul',
+        { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-question' } },
+        ...q.answers.map((a) =>
+          h(
+            'li',
+            {},
+            h('button', {
+              class: `${card} w-full text-left text-lg font-medium`,
+              attrs: {
+                type: 'button',
+                'aria-pressed': String(qAnswers[q.key] === a.key),
+                'data-answer': a.key,
+                ...(qualifying ? { disabled: '' } : {}),
+              },
+              text: a.label,
+              on: { click: () => void answer(cfg, r, q.key, a.key) },
+            }),
+          ),
+        ),
+      ),
+      qualifying && h('p', { class: 'text-muted', attrs: { role: 'status' }, text: 'One moment…' }),
+      h('button', {
+        class: `${quietLink} self-start`,
+        attrs: { type: 'button', 'data-question-back': '' },
+        text: 'Back',
+        on: {
+          click: () => {
+            if (qualifying) return
+            qIndex = i === 0 ? null : i - 1
+            focusNext = 'heading'
+            render()
+          },
+        },
+      }),
+    )
+  }
+
+  async function answer(cfg: CalculatorConfig, r: Calculation, key: string, value: string) {
+    if (qualifying) return
+    qAnswers = { ...qAnswers, [key]: value }
+    const i = qIndex ?? 0
+    if (i < cfg.questions.length - 1) {
+      qIndex = i + 1
+      focusNext = 'heading'
+      render()
+      return
+    }
+    // The last answer: the backend decides. If it cannot, the visitor goes to the yes page:
+    // never strand someone who has answered everything.
+    const ctx = { calc: cleanCalc(r.id), projectType: projectTypeFor(state, cfg) }
+    let url = funnelUrl('yes', ctx)
+    if (ctx.calc) {
+      qualifying = true
+      render()
+      try {
+        const out = await client.qualify({ id: ctx.calc, answers: qAnswers })
+        url = funnelUrl(out.outcome, ctx, out.reason)
+      } catch {
+        url = funnelUrl('yes', ctx)
+      }
+    }
+    location.assign(withCampaign(url, campaign, location.href) ?? url)
+  }
+
   function resultView(cfg: CalculatorConfig, r: Calculation) {
     const several = kindOf(state) === 'several_rooms'
     // Parts are worth listing only where a room has more than one; several rooms list each room.
@@ -878,6 +975,28 @@ export function runCalculator({ root, client, location }: RunOptions): void {
             ? `Guide prices, checked ${r.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`
             : `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
         }),
+        ...(cfg.questions.length > 0
+          ? [
+              h('button', {
+                class: 'btn w-full sm:w-auto sm:self-start',
+                attrs: { type: 'button', 'data-next-questions': '' },
+                text: `Next: ${countWord(cfg.questions.length)} quick questions`,
+                on: {
+                  click: () => {
+                    qIndex = 0
+                    qAnswers = {}
+                    focusNext = 'heading'
+                    render()
+                  },
+                },
+              }),
+            ]
+          : bookingActions(both)),
+      )
+
+    /** Before the questions existed, and whenever the backend sends none: book from the result. */
+    function bookingActions(both: boolean): Child[] {
+      return [
         h('a', {
           class: 'btn w-full sm:w-auto sm:self-start',
           attrs: { href: book('call', r.id), 'data-book': 'call' },
@@ -895,7 +1014,8 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           attrs: { href: book('visit', r.id), 'data-book': 'visit' },
           text: 'Or book a site visit',
         }),
-      )
+      ]
+    }
 
     // UX review 12: with the industry figure, two ranges on one shared scale, the four ways we
     // keep the price down beside them on desktop and between them and the button on a phone.

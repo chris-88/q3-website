@@ -12,6 +12,8 @@ npm run dev    # http://localhost:4321
 
 To show the contact line locally, set `Q3_API_URL` and `Q3_API_ANON_KEY` (see `.env.example`); without them the site builds without it.
 
+`META_PIXEL_ID` (a repo variable, read at build) turns on the Meta pixel on the price calculator's yes page, behind a consent question. Leave it empty and nothing from Meta is shown or loaded.
+
 ## Check it
 
 ```bash

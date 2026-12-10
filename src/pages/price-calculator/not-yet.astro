@@ -1,0 +1,101 @@
+---
+import Base from '../../layouts/Base.astro'
+import { funnelBookingLink, NO_REASONS } from '../../lib/calculator/funnel'
+
+// The no page (funnel brief, 2026-12-10): one section per reason, timing when the reason is
+// unknown or missing (and without JavaScript). Not indexed and not in the sitemap.
+const noContext = { calc: null, projectType: null }
+const text = {
+  area: {
+    heading: 'We don’t work in your area yet.',
+    body: 'We work in Dublin, Meath, Kildare and Wicklow. The range you saw is still a fair guide for your own builder.',
+  },
+  rent: {
+    heading: 'This one needs the owner.',
+    body: 'Renovation work has to be agreed by whoever owns the home. If they’re interested, send them the calculator.',
+  },
+  timing: {
+    heading: 'You’re not ready yet, and that’s fine.',
+    body: 'Prices move, so come back and run the calculator again when you’re within six months of starting. The guides below will help you plan until then.',
+  },
+  budget: {
+    heading: 'The budget isn’t there yet.',
+    body: 'The guides show what moves the price up and down, and a smaller job may fit.',
+  },
+} as const
+const guides = [
+  ['How much does a bathroom renovation cost in Ireland?', '/costs/bathroom-renovation-cost/'],
+  ['How much does a new kitchen cost in Ireland?', '/costs/new-kitchen-cost/'],
+  ['How much does it cost to renovate a house in Ireland?', '/costs/house-renovation-cost/'],
+] as const
+---
+
+<Base
+  title="Not yet"
+  description="Guides to plan your job until you are ready."
+  noindex
+  bookHref="/#book"
+>
+  <section class="mx-auto max-w-page px-6 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
+    <div class="flex max-w-[40rem] flex-col gap-8">
+      {NO_REASONS.map((reason) => (
+        <div class="flex flex-col gap-4" data-reason={reason} hidden={reason !== 'timing'}>
+          <p class="eyebrow">Price calculator</p>
+          <h1 class="text-display font-medium tracking-tight">{text[reason].heading}</h1>
+          <p>
+            {reason === 'rent' ? (
+              <>
+                Renovation work has to be agreed by whoever owns the home. If they’re interested,
+                send them{' '}
+                <a class="underline" href="/price-calculator/">
+                  the calculator
+                </a>
+                .
+              </>
+            ) : (
+              text[reason].body
+            )}
+          </p>
+        </div>
+      ))}
+
+      <section class="flex flex-col gap-3" aria-labelledby="no-guides">
+        <h2 id="no-guides" class="text-title font-medium">
+          Guides
+        </h2>
+        <ul class="flex flex-col">
+          {guides.map(([title, href]) => (
+            <li class="border-t border-rule">
+              <a class="flex min-h-12 items-center py-2 text-ink underline" href={href}>
+                {title}
+              </a>
+            </li>
+          ))}
+          <li class="border-t border-rule">
+            <a
+              class="flex min-h-12 items-center py-2 font-medium text-ink underline"
+              href="/costs/"
+            >
+              All guides
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <p>
+        <a
+          class="inline-flex min-h-12 items-center text-muted underline"
+          data-book="call"
+          href={funnelBookingLink('call', noContext)}
+        >
+          Think we’ve got this wrong? Book a call anyway.
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { runFunnelPage } from '../../lib/calculator/funnel-page'
+  runFunnelPage(document)
+</script>

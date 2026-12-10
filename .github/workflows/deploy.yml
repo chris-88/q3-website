@@ -51,6 +51,9 @@ jobs:
           # not shipped in the pages. A failed call builds without the contact line.
           Q3_API_URL: ${{ vars.Q3_API_URL }}
           Q3_API_ANON_KEY: ${{ vars.Q3_API_ANON_KEY }}
+          # The Meta pixel id for the yes page (/price-calculator/next-step/). Empty: no consent
+          # panel and nothing from Meta. Public by nature (it ships in the page).
+          META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
         run: npm run build
 
       - name: Install Playwright Chromium

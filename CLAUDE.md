@@ -25,7 +25,7 @@ Why Astro: real HTML files at real URLs (search engines must find each project),
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test` pass; after `npm run build`, `npm run test:e2e` passes.
 - Every word follows the tone of voice (below). No new claim the business has not made.
 - Mobile first: 24px side gutters, 48px targets, visible focus, reduced motion respected, no horizontal scroll at 320px.
-- No request to any other host at runtime, with one exception: `/price-calculator/` may call the booking backend's `calculator` function (`api.chrisquinn.ie`, that path only). The e2e test fails on any other. No cookies, no analytics, no device storage on any page, the calculator included.
+- No request to any other host at runtime, with two exceptions: `/price-calculator/` may call the booking backend's `calculator` function (`api.chrisquinn.ie`, that path only), and the yes page `/price-calculator/next-step/` may load Meta's pixel, only after the visitor says yes (see "The qualifying funnel"). The e2e tests fail on any other. No cookies, no analytics and no device storage, except the Meta choice and Meta's own cookie after a yes.
 - Conventional commits, one concern each. Push to `main` deploys (rolling deploy is authorised).
 
 ## Booking link contract
@@ -70,6 +70,18 @@ Not built and not mentioned anywhere on the site: the bathroom planner, Q3's own
 - `?job=<key>` (a room type key, `several_rooms` or `whole_home`) opens at the size step with that job chosen (unknown: step 1); `&from=<slug>` goes into `calculate` as `blog:<slug>` (a clean slug of at most 60, else `calculator`), and the page's campaign tags as `utm`.
 - **Wording fixed by the brief.** Under "See the typical price": "We save your answers and the range we show, without your name. If you book a call, we'll see them." with a link to `/privacy/#calculator`. Result heading "<Plural> like this typically cost" ("Rooms like these typically cost" for several rooms). Under the range: "A guide price, checked <month>. It is not our price for your job: most jobs need a site visit before we can price them." The calculator's figure is never called an estimate or a quote (e2e checks every state). "We'll see the range you saw here, so you won't need to explain it again." shows only when the calculation was recorded (an id came back).
 - **e2e** stubs the function (`e2e/calculator-mock.ts`, fixture `src/lib/calculator/fixture.ts`, test values only) for every test, so tests never write to the real database.
+
+## The qualifying funnel (decision 2026-12-10)
+
+Brief: vault `q3-qualifying-funnel-brief` (its wording ships as written). Backend contract: `chris-88/q3-interiors` `docs/calculator.md`, "qualify" and "The questions in config".
+
+- **After the result**, the main button is "Next: four quick questions" (the count follows config). The booking buttons and "We'll see the ranges you saw here…" moved to the yes page. When `config` has no `questions`, the result keeps the booking buttons as before.
+- **The questions** come from `config.questions` (the contract's `id`, the page's `key`), one per screen: "1 of 4", the question as the focused heading, each answer a real button (44px+, `aria-pressed` when chosen), and a Back link (to the previous question with its answer kept, or to the result). The last answer sends `qualify` with the calculation id; the backend decides. If `qualify` fails or times out (8s), or there is no calculation id, the visitor goes to the yes page: never stranded.
+- **Yes page** `/price-calculator/next-step/` and **no page** `/price-calculator/not-yet/` (`reason=` area, rent, timing or budget; unknown or missing reads as timing). Both carry `calc` and `project_type` (`src/lib/calculator/funnel.ts`), are `noindex` and not in the sitemap, and their booking links (and "Think we've got this wrong? Book a call anyway.") are built in the page's script exactly as the result's were, with the visitor's campaign tags.
+- **The sales video** is driven by `src/data/vsl.json`: it shows (4:5, controls, poster, `playsinline`, `preload="metadata"`, no autoplay) only when `approved` is true and `src` and `poster` are set. Ships with `approved: false`: no video, no empty box.
+- **The Meta pixel**, on the yes page only, from the build variable `META_PIXEL_ID` (a repo variable; the deploy workflow passes it). Empty: no panel, nothing from Meta. Set: a small panel in the page (not over the booking button) asks "Can we tell Meta you got this far? …" with "Yes, that's fine" and "No thanks" of equal weight. Nothing from Meta is requested before yes; on yes the standard pixel loads and sends `PageView` and `Lead` once per page load (`src/lib/calculator/pixel.ts`). The choice is kept in `localStorage` (`q3.metaConsent`, guarded) so it is asked once; the privacy page's "Meta" section shows the choice on this device and lets it be changed. No `<noscript>` pixel image (it would fire without consent). The site has no Content-Security-Policy.
+- **Privacy page**: "The four questions" (answers saved with the calculation, no name) and "Meta" (what the pixel does, the cookie only after yes, the control).
+- **e2e** (`e2e/funnel.spec.ts`) fakes the backend's `qualify`, and serves the yes and privacy pages as if built with a test pixel id to prove the consent path; Meta's script is stubbed.
 
 ## Guides (decisions 2026-12-09)
 

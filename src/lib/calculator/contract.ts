@@ -77,6 +77,16 @@ const wholeHome = z
 
 const job = z.object({ key, label, max_rooms: z.number().int().positive().nullish().catch(null) })
 
+/**
+ * A qualifying question after the result (funnel brief, 2026-12-10; `docs/calculator.md`,
+ * "The questions in config"). The contract names them `id`; the page calls them `key`.
+ */
+const answer = z.object({ id: key, label }).transform((a) => ({ key: a.id, label: a.label }))
+const question = z
+  .object({ id: key, label, answers: tolerantList(answer) })
+  .refine((q) => q.answers.length >= 2)
+  .transform((q) => ({ key: q.id, label: q.label, answers: q.answers }))
+
 export const configSchema = z
   .object({
     version: z.number().int(),
@@ -85,6 +95,7 @@ export const configSchema = z
     room_types: tolerantList(roomType),
     whole_home: wholeHome.nullish().catch(null),
     several_rooms_project_type_label: text,
+    questions: tolerantList(question),
   })
   .transform((c) => {
     const jobKeys = new Set(c.jobs.map((j) => j.key))
@@ -97,6 +108,8 @@ export const configSchema = z
       severalMax: several && c.room_types.length > 0 ? (several.max_rooms ?? 8) : null,
       severalProjectType: c.several_rooms_project_type_label ?? null,
       home: jobKeys.has('whole_home') ? (c.whole_home ?? null) : null,
+      /** Empty when the backend has none: the result then offers the booking buttons as before. */
+      questions: c.questions,
     }
   })
   // Nothing the page can price at all: treat as a failed load.
@@ -173,3 +186,20 @@ export type CalculateRequest = {
   | { job: 'one_room' | 'several_rooms'; rooms: RoomRequest[] }
   | { job: 'whole_home'; home: { level: string; m2: number } }
 )
+
+export type Question = CalculatorConfig['questions'][number]
+
+/** What `qualify` decides from the answers (`docs/calculator.md`, "qualify"). */
+export const qualifySchema = z.object({
+  outcome: z.enum(['yes', 'no']),
+  /** Why not, for the no page: area, rent, timing or budget. Anything else reads as timing. */
+  reason: z.string().trim().min(1).max(32).nullish().catch(null),
+})
+
+export type QualifyOutcome = z.output<typeof qualifySchema>
+
+export interface QualifyRequest {
+  /** The calculation the answers belong to. */
+  id: string
+  answers: Record<string, string>
+}

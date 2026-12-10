@@ -1,0 +1,96 @@
+---
+import Base from '../../layouts/Base.astro'
+import { cleanPixelId, funnelBookingLink } from '../../lib/calculator/funnel'
+import { vsl } from '../../lib/vsl'
+
+// The yes page (funnel brief, 2026-12-10). Static; the script puts the calculation on the booking
+// links and asks about Meta. Not indexed and not in the sitemap.
+const pixelId = cleanPixelId(process.env.META_PIXEL_ID) ?? ''
+const noContext = { calc: null, projectType: null }
+---
+
+<Base
+  title="This looks like a job for us"
+  description="Book a free call or site visit about your job."
+  noindex
+  bookHref="#book"
+>
+  <section class="mx-auto max-w-page px-6 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
+    <div class="flex max-w-[40rem] flex-col gap-8">
+      <div class="flex flex-col gap-4">
+        <p class="eyebrow">Price calculator</p>
+        <h1 class="text-display font-medium tracking-tight">This looks like a job for us.</h1>
+      </div>
+
+      {vsl && (
+        <figure class="m-0 w-full max-w-[28rem]" data-vsl>
+          <video
+            class="block aspect-[4/5] h-auto w-full bg-soft"
+            src={vsl.src}
+            poster={vsl.poster}
+            width={vsl.width}
+            height={vsl.height}
+            controls
+            playsinline
+            preload="metadata"
+            aria-label={vsl.title}
+          />
+        </figure>
+      )}
+
+      <div id="book" class="flex scroll-mt-6 flex-col gap-3">
+        <a
+          class="btn w-full sm:w-auto sm:self-start"
+          data-book="call"
+          href={funnelBookingLink('call', noContext)}
+        >
+          Book a 20-minute call
+        </a>
+        <p class="text-sm text-muted" data-needs-calc hidden>
+          We’ll see the ranges you saw here, so you won’t need to explain them again.
+        </p>
+        <a
+          class="inline-flex min-h-12 items-center self-start font-medium text-ink underline"
+          data-book="visit"
+          href={funnelBookingLink('visit', noContext)}
+        >
+          Book a site visit
+        </a>
+        <p class="text-sm text-muted">Both are free.</p>
+      </div>
+
+      <aside
+        class="flex flex-col gap-3 rounded-control border border-edge bg-soft p-4"
+        aria-labelledby="meta-q"
+        data-consent
+        data-pixel-id={pixelId}
+        hidden
+      >
+        <p id="meta-q">
+          Can we tell Meta you got this far? It helps our ads reach people planning work like yours.
+          Meta sets a cookie to do it.
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" class="btn btn-secondary px-3" data-consent-yes>
+            Yes, that’s fine
+          </button>
+          <button type="button" class="btn btn-secondary px-3" data-consent-no>
+            No thanks
+          </button>
+        </div>
+        <p class="text-sm text-muted">
+          You can change this on our{' '}
+          <a class="underline" href="/privacy/#meta">
+            privacy page
+          </a>
+          .
+        </p>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { runFunnelPage } from '../../lib/calculator/funnel-page'
+  runFunnelPage(document)
+</script>

@@ -419,3 +419,49 @@ export const fixtureExtension = {
     },
   ],
 }
+
+/** The four questions as live `config` sends them (contract field names). */
+export const fixtureQuestions = [
+  {
+    id: 'where',
+    label: 'Where is the home?',
+    answers: [
+      { id: 'dublin', label: 'Dublin' },
+      { id: 'meath', label: 'Meath' },
+      { id: 'kildare', label: 'Kildare' },
+      { id: 'wicklow', label: 'Wicklow' },
+      { id: 'elsewhere', label: 'Somewhere else' },
+    ],
+  },
+  {
+    id: 'home',
+    label: 'Whose home is it?',
+    answers: [
+      { id: 'own', label: 'I own it' },
+      { id: 'buying', label: 'I’m buying it' },
+      { id: 'family', label: 'It’s a family member’s' },
+      { id: 'rent', label: 'I rent it' },
+    ],
+  },
+  {
+    id: 'start',
+    label: 'When would you like the work to start?',
+    answers: [
+      { id: 'asap', label: 'As soon as possible' },
+      { id: '3m', label: 'In the next 3 months' },
+      { id: '6m', label: 'In 3 to 6 months' },
+      { id: 'later', label: 'More than 6 months away' },
+      { id: 'looking', label: 'I’m only looking at prices for now' },
+    ],
+  },
+  {
+    id: 'budget',
+    label: 'Is the range you saw about what you planned to spend?',
+    answers: [
+      { id: 'yes', label: 'Yes, about that' },
+      { id: 'stretch', label: 'It’s more than I planned, but I could get there' },
+      { id: 'unset', label: 'I haven’t set a budget yet' },
+      { id: 'no', label: 'It’s a lot more than I can spend' },
+    ],
+  },
+]
