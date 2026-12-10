@@ -1,54 +1,102 @@
 {
   "checkedLabel": "December 2026",
-  "note": "Each figure is what the live price calculator shows for that case, run on 2026-12-09 (rate table version 1; extension, attic and garage on version 2, which kept every earlier figure). Change a range here (and the checked month) when the calculator's rates change; every post reads this file. `ctas` is the calculator button per hand-over job.",
+  "note": "Each figure is a pair from one live `calculate` for that case: `industry` (the industry typical price) and `q3` (Q3's typical price), exactly as the calculator shows them. Run 2026-12-10 on rate table version 3. When rates change in Settings, run each case again and refresh both ranges and the checked month; every post reads this file. `ctas` is the calculator button per hand-over job.",
   "figures": {
     "bathroom": {
       "plural": "Bathrooms",
-      "typicalCase": "A typical bathroom of about 5 m², with all seven usual parts,",
-      "low": 9000,
-      "high": 13000
+      "typicalCase": "A typical bathroom of about 5 m², with all seven usual parts",
+      "industry": {
+        "low": 9500,
+        "high": 13500
+      },
+      "q3": {
+        "low": 9000,
+        "high": 13000
+      }
     },
     "kitchen": {
       "plural": "Kitchens",
-      "typicalCase": "A typical kitchen of about 12 m², with all six usual parts and no appliances,",
-      "low": 15500,
-      "high": 28000
+      "typicalCase": "A typical kitchen of about 12 m², with all six usual parts and no appliances",
+      "industry": {
+        "low": 16500,
+        "high": 29000
+      },
+      "q3": {
+        "low": 15500,
+        "high": 28000
+      }
     },
     "whole_home": {
       "plural": "Homes",
       "typicalCase": "A home of about 100 m² with a mid-level renovation (new kitchen and bathrooms, floors, decoration)",
-      "low": 90000,
-      "high": 152000
+      "industry": {
+        "low": 95000,
+        "high": 160000
+      },
+      "q3": {
+        "low": 90000,
+        "high": 152000
+      }
     },
     "bathroom_small": {
       "plural": "Bathrooms",
-      "typicalCase": "A small bathroom or en suite of about 3 m², with all seven usual parts,",
-      "low": 7500,
-      "high": 10500
+      "typicalCase": "A small bathroom or en suite of about 3 m², with all seven usual parts",
+      "industry": {
+        "low": 8000,
+        "high": 11000
+      },
+      "q3": {
+        "low": 7500,
+        "high": 10500
+      }
     },
     "whole_home_full": {
       "plural": "Homes",
       "typicalCase": "A home of about 100 m² with a full renovation (a rewire, a replumb, insulation and windows as well)",
-      "low": 152000,
-      "high": 238000
+      "industry": {
+        "low": 160000,
+        "high": 250000
+      },
+      "q3": {
+        "low": 152000,
+        "high": 238000
+      }
     },
     "extension": {
       "plural": "Extensions",
-      "typicalCase": "A typical single-storey extension of about 25 m², built and finished inside,",
-      "low": 64000,
-      "high": 81000
+      "typicalCase": "A typical single-storey extension of about 25 m², built and finished inside",
+      "industry": {
+        "low": 67000,
+        "high": 85000
+      },
+      "q3": {
+        "low": 64000,
+        "high": 81000
+      }
     },
     "attic": {
       "plural": "Attic conversions",
-      "typicalCase": "A typical attic conversion of about 25 m², finished inside,",
-      "low": 33000,
-      "high": 46000
+      "typicalCase": "A typical attic conversion of about 25 m², finished inside",
+      "industry": {
+        "low": 35000,
+        "high": 48000
+      },
+      "q3": {
+        "low": 33000,
+        "high": 46000
+      }
     },
     "garage": {
       "plural": "Garage conversions",
-      "typicalCase": "A typical garage conversion of about 18 m², finished inside,",
-      "low": 18500,
-      "high": 30000
+      "typicalCase": "A typical garage conversion of about 18 m², finished inside",
+      "industry": {
+        "low": 19500,
+        "high": 31000
+      },
+      "q3": {
+        "low": 18500,
+        "high": 30000
+      }
     }
   },
   "ctas": {

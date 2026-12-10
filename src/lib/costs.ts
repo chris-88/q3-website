@@ -14,11 +14,16 @@ export const COST_JOBS = [
 ] as const
 export type CostJob = (typeof COST_JOBS)[number]
 
+const range = z
+  .object({ low: z.number().int().positive(), high: z.number().int().positive() })
+  .refine((r) => r.low < r.high)
+
+/** One case from the live calculator: both prices it shows, never one without the other. */
 const figure = z.object({
   plural: z.string().min(1),
   typicalCase: z.string().min(1),
-  low: z.number().int().positive(),
-  high: z.number().int().positive(),
+  industry: range,
+  q3: range,
 })
 
 /** The one place the Costs posts' figures live: parsed at build, bad data fails the build. */
@@ -28,13 +33,17 @@ export const costFigures = z
     figures: z.record(z.string(), figure),
     ctas: z.record(z.enum(COST_JOBS), z.string().min(1)),
   })
-  .refine((d) => Object.values(d.figures).every((f) => f.low < f.high))
   .parse(raw)
 
 export function figureFor(key: string) {
   const f = costFigures.figures[key]
   if (!f) throw new Error(`No figure "${key}" in src/data/costs.json`)
-  return { ...f, range: formatRange(f.low, f.high), checkedLabel: costFigures.checkedLabel }
+  return {
+    ...f,
+    industryRange: formatRange(f.industry.low, f.industry.high),
+    q3Range: formatRange(f.q3.low, f.q3.high),
+    checkedLabel: costFigures.checkedLabel,
+  }
 }
 
 /** The calculator button's words: the job's, or a plain invitation when no job fits. */
