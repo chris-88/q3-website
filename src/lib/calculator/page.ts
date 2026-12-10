@@ -316,7 +316,28 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     return withCampaign(href, campaign, location.href) ?? href
   }
 
+  /** The page's opening: the calculator's own, or the questions' once the price has been seen. */
+  const doc = root.ownerDocument
+  const introTitle = doc.querySelector<HTMLElement>('[data-intro-title]')
+  const introLine = doc.querySelector<HTMLElement>('[data-intro-line]')
+  const calcTitle = introTitle?.textContent?.trim() ?? ''
+  const calcLine = introLine?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+  function setIntro() {
+    const asking = state.step === 'result' && result !== null && qIndex !== null && !!config
+    if (introTitle) {
+      const n = countWord(config?.questions.length ?? 4)
+      introTitle.textContent = asking
+        ? `${n.charAt(0).toUpperCase()}${n.slice(1)} quick questions`
+        : calcTitle
+    }
+    if (introLine)
+      introLine.textContent = asking
+        ? 'So we know whether a call is the right next step.'
+        : calcLine
+  }
+
   function render() {
+    setIntro()
     root.replaceChildren(config ? view(config) : loadingView())
     if (focusNext === 'heading') root.querySelector<HTMLElement>('[data-step-heading]')?.focus()
     if (focusNext === 'error') root.querySelector<HTMLElement>('[role="alert"]')?.focus()
