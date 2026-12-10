@@ -10,7 +10,7 @@ figure: bathroom_small
 job: bathroom
 ---
 
-That is a guide from our price calculator for a small bathroom of about 3 square metres with every usual part on. The calculator prices a downstairs toilet as a small bathroom. A toilet and a basin under the stairs usually needs fewer parts than that: in the calculator you can switch off the ones you do not need, the shower and wall tiles for example, and the range drops to match.
+Those are guide prices from our price calculator for a small bathroom of about 3 square metres with every usual part on. The calculator prices a downstairs toilet as a small bathroom. A toilet and a basin under the stairs usually needs fewer parts than that: in the calculator you can switch off the ones you do not need, the shower and wall tiles for example, and the range drops to match.
 
 ## Will a toilet fit where you want it?
 
@@ -42,7 +42,7 @@ If you need a downstairs toilet because someone in the house finds the stairs ha
 
 ## How we price a real job
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them, and with a downstairs toilet the route for the waste is usually what we need to see.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them, and with a downstairs toilet the route for the waste is usually what we need to see.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the space with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

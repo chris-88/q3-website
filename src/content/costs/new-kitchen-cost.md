@@ -10,7 +10,7 @@ figure: kitchen
 job: kitchen
 ---
 
-That is a guide for a typical kitchen, from our price calculator, and it leaves the appliances out. Kitchens vary more than most rooms, so your own may sit well inside that range or outside it. This page goes through what moves the price, then says how we get from a guide to a price for your kitchen.
+Those are guide prices for a typical kitchen, from our price calculator, and they leave the appliances out. Kitchens vary more than most rooms, so your own may sit well inside those ranges or outside them. This page goes through what moves the price, then says how we get from a guide to a price for your kitchen.
 
 ## What moves the price
 
@@ -43,7 +43,7 @@ It does not cover the appliances: the oven, hob, fridge, dishwasher and the rest
 
 ## How we price a real kitchen
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the room with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

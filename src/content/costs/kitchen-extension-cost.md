@@ -1,6 +1,6 @@
 ---
 title: How much does a kitchen extension cost in Ireland?
-description: The two guide ranges behind a kitchen extension, the build and the kitchen, what moves each, what they leave out, and how we price a real one.
+description: The guide prices behind a kitchen extension, the build and the kitchen, what moves each, what they leave out, and how we price a real one.
 slug: kitchen-extension-cost
 published: 2026-12-09
 checked: 2026-12-09
@@ -13,7 +13,7 @@ job: several_rooms
 rulesChecked: 2026-12-09
 ---
 
-A kitchen extension is two jobs: building the new room, and fitting the kitchen in it. Our price calculator prices them separately, so above are two guide ranges, one for a typical single-storey extension of about 25 square metres and one for a typical kitchen of about 12 square metres. Your kitchen may take up all of the new room or only part of it, with the rest of the kitchen staying in the old house.
+A kitchen extension is two jobs: building the new room, and fitting the kitchen in it. Our price calculator prices them separately, so above are two pairs of guide prices, one for a typical single-storey extension of about 25 square metres and one for a typical kitchen of about 12 square metres. Your kitchen may take up all of the new room or only part of it, with the rest of the kitchen staying in the old house.
 
 ## The build: what moves the price
 
@@ -49,7 +49,7 @@ A protected structure, or a house where other restrictions apply, can need permi
 
 ## How we price a real kitchen extension
 
-The calculator gives you guide prices. They are not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the house, the garden and the kitchen you want, and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

@@ -11,7 +11,7 @@ job: extension
 rulesChecked: 2026-12-09
 ---
 
-That is a guide from our price calculator for a typical single-storey extension of about 25 square metres, built and finished inside. The calculator prices an extension by its new floor area, so a bigger or smaller one moves the range in step. Here is what else moves it, what the figure leaves out, and how we get from a guide to a price for your extension.
+Those are guide prices from our price calculator for a typical single-storey extension of about 25 square metres, built and finished inside. The calculator prices an extension by its new floor area, so a bigger or smaller one moves the range in step. Here is what else moves it, what the figure leaves out, and how we get from a guide to a price for your extension.
 
 ## What moves the price
 
@@ -45,7 +45,7 @@ A protected structure, or a house where other restrictions apply, can need permi
 
 ## How we price a real extension
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the house and the garden with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

@@ -10,7 +10,7 @@ figure: bathroom_small
 job: bathroom
 ---
 
-That is a guide from our price calculator for a small bathroom, which is how it prices an en suite. Whether you are redoing an en suite you have or adding one where there was none makes a real difference, so this page goes through what moves the price, then says how we get from a guide to a price for your room.
+Those are guide prices from our price calculator for a small bathroom, which is how it prices an en suite. Whether you are redoing an en suite you have or adding one where there was none makes a real difference, so this page goes through what moves the price, then says how we get from a guide to a price for your room.
 
 ## Redoing an en suite, or adding one
 
@@ -40,7 +40,7 @@ It does not cover building new walls to make the room, structural work, planning
 
 ## How we price a real en suite
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the room with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.
