@@ -78,6 +78,30 @@ const WHAT_MOVES_IT = [
   'Moving the toilet, shower or walls',
   'Access, parking and how many floors up',
 ]
+/** Jobs that are not a room refit get their own lines; anything else uses the list above. */
+const WHAT_MOVES_IT_BY_TYPE: Record<string, string[]> = {
+  extension: [
+    'The ground and the foundations',
+    'Opening up the back of the house, and any steel to hold it',
+    'Drains, water and power brought to the new room',
+    'The finish you choose inside',
+    'Access, parking and how materials get to the back',
+  ],
+  attic: [
+    'Where the stairs can go',
+    'Head height under the roof',
+    'Fire safety for a new floor in the house',
+    'Roof windows or a dormer',
+    'The finish you choose inside',
+  ],
+  garage: [
+    'Raising and insulating the floor',
+    'Filling in the garage door opening',
+    'Heat, light and power brought in from the house',
+    'The finish you choose inside',
+    'Access, parking and how far materials have to travel',
+  ],
+}
 /** Never covered by the calculator: no part of any room type is structural or design work. */
 const NEVER_COVERED = 'Structural work, planning and design fees'
 
@@ -359,6 +383,11 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       text: 'Continue',
       on: { click: () => go(to) },
     })
+
+  /** "What moves it" for the job: its own lines for an extension or a conversion. */
+  const movesIt = () =>
+    (kindOf(state) === 'one_room' && state.choice && WHAT_MOVES_IT_BY_TYPE[state.choice]) ||
+    WHAT_MOVES_IT
 
   /** Two steps when there is nothing to choose on step 3 (an extension, a conversion). */
   const steps = (): 2 | 3 => (config && !hasStep3(state, config) ? 2 : 3)
@@ -877,7 +906,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           attrs: { id: 'calc-moves' },
           text: 'What moves it',
         }),
-        h('ul', { class: 'list-disc pl-5' }, ...WHAT_MOVES_IT.map((t) => h('li', { text: t }))),
+        h('ul', { class: 'list-disc pl-5' }, ...movesIt().map((t) => h('li', { text: t }))),
       ),
       h(
         'section',
