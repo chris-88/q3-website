@@ -24,7 +24,8 @@ describe('Costs figures', () => {
 
   it('holds both prices for every figure', () => {
     for (const f of Object.values(costFigures.figures)) {
-      expect(f.industry.low).toBeLessThan(f.industry.high)
+      expect(f.industry).toBeDefined()
+      expect(f.industry!.low).toBeLessThan(f.industry!.high)
       expect(f.q3.low).toBeLessThan(f.q3.high)
     }
   })

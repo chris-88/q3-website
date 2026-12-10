@@ -22,7 +22,8 @@ const range = z
 const figure = z.object({
   plural: z.string().min(1),
   typicalCase: z.string().min(1),
-  industry: range,
+  /** Absent only if the comparison is ever switched off: then the post shows Q3's range alone. */
+  industry: range.optional(),
   q3: range,
 })
 
@@ -40,7 +41,7 @@ export function figureFor(key: string) {
   if (!f) throw new Error(`No figure "${key}" in src/data/costs.json`)
   return {
     ...f,
-    industryRange: formatRange(f.industry.low, f.industry.high),
+    industryRange: f.industry ? formatRange(f.industry.low, f.industry.high) : null,
     q3Range: formatRange(f.q3.low, f.q3.high),
     checkedLabel: costFigures.checkedLabel,
   }
