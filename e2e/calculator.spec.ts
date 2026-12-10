@@ -583,3 +583,29 @@ test('several rooms with an extension and a kitchen: parts only for the kitchen'
     ],
   })
 })
+
+test('an extension, attic or garage says what moves its own price, not a bathroom’s', async ({
+  page,
+}) => {
+  await mockCalculator(page, { calculation: fixtureExtension })
+  await page.goto(`${CALC_PATH}?job=extension`)
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await see(page).click()
+  const moves = page.locator('#calc-moves + ul li')
+  await expect(moves).toHaveText([
+    'The ground and the foundations',
+    'Opening up the back of the house, and any steel to hold it',
+    'Drains, water and power brought to the new room',
+    'The finish you choose inside',
+    'Access, parking and how materials get to the back',
+  ])
+  await page.goto(`${CALC_PATH}?job=attic`)
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await see(page).click()
+  await expect(moves.first()).toHaveText('Where the stairs can go')
+  await expect(page.locator('#calc-moves + ul')).not.toContainText(/toilet|tiles/)
+  await page.goto(`${CALC_PATH}?job=garage`)
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await see(page).click()
+  await expect(moves.first()).toHaveText('Raising and insulating the floor')
+})

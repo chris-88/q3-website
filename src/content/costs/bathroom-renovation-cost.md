@@ -10,7 +10,7 @@ figure: bathroom
 job: bathroom
 ---
 
-That is a guide for a typical family bathroom, from our price calculator. Your own room will sit somewhere in or around that range, depending on a handful of things. This page goes through them, then says how we get from a guide to a price for your bathroom.
+Those are guide prices for a typical family bathroom, from our price calculator. Your own room will sit somewhere in or around those ranges, depending on a handful of things. This page goes through them, then says how we get from a guide to a price for your bathroom.
 
 ## What moves the price
 
@@ -42,7 +42,7 @@ It does not cover structural work, such as moving a wall or putting in a new win
 
 ## How we price a real bathroom
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the room with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

@@ -11,7 +11,7 @@ job: whole_home
 rulesChecked: 2026-12-09
 ---
 
-That is a guide from our price calculator for a full renovation of a home of about 100 square metres: a rewire, a replumb, insulation and windows as well as the rooms. A house that has stood empty for years, or is derelict, can need more than that, and some of it only shows once the work starts. This page goes through why, what the government grant says, and how we get from a guide to a price.
+Those are guide prices from our price calculator for a full renovation of a home of about 100 square metres: a rewire, a replumb, insulation and windows as well as the rooms. A house that has stood empty for years, or is derelict, can need more than that, and some of it only shows once the work starts. This page goes through why, what the government grant says, and how we get from a guide to a price.
 
 ## Why an empty house is harder to price
 
@@ -51,7 +51,7 @@ The calculator's range is a price per square metre of floor area for a full reno
 
 ## How we price a real house
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them, and an empty house nearly always does.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them, and an empty house nearly always does.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we walk the house with you and look at what it needs.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

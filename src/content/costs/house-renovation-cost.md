@@ -10,7 +10,7 @@ figure: whole_home
 job: whole_home
 ---
 
-That is a guide for one common case, from our price calculator: a home of about 100 square metres, which is around the size of many three-bed semis, with a mid-level renovation. A whole house can cost a lot less or a lot more than that, so this page goes through what moves the price, then says how we get from a guide to a price for your home.
+Those are guide prices for one common case, from our price calculator: a home of about 100 square metres, which is around the size of many three-bed semis, with a mid-level renovation. A whole house can cost a lot less or a lot more than that, so this page goes through what moves the price, then says how we get from a guide to a price for your home.
 
 ## What moves the price
 
@@ -43,7 +43,7 @@ If your job is one or two rooms rather than the whole house, the calculator also
 
 ## How we price a real home
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we walk the house with you and go through what you want done.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

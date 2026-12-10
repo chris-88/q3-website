@@ -10,7 +10,7 @@ figure: whole_home_full
 job: whole_home
 ---
 
-That is a guide from our price calculator for a full renovation of a home of about 100 square metres: a rewire, a replumb, insulation and windows as well as the rooms. Not every older semi needs all of that. But a house of that age that has not been done in decades often needs more than it shows, so this page goes through what to expect, then how we get from a guide to a price for your house.
+Those are guide prices from our price calculator for a full renovation of a home of about 100 square metres: a rewire, a replumb, insulation and windows as well as the rooms. Not every older semi needs all of that. But a house of that age that has not been done in decades often needs more than it shows, so this page goes through what to expect, then how we get from a guide to a price for your house.
 
 ## What you often find when you open it up
 
@@ -57,7 +57,7 @@ If you are replacing windows and doors, there may be an SEAI grant. Our page on 
 
 ## How we price a real house
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we walk the house with you and go through what you want done.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.

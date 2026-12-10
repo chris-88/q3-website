@@ -11,7 +11,7 @@ job: garage
 rulesChecked: 2026-12-09
 ---
 
-That is a guide from our price calculator for a typical garage conversion of about 18 square metres, finished inside. The calculator prices a conversion by its floor area, so a single or a double garage moves the range in step. Here is what else moves it, the planning rule that applies to attached garages, and how we get from a guide to a price for yours.
+Those are guide prices from our price calculator for a typical garage conversion of about 18 square metres, finished inside. The calculator prices a conversion by its floor area, so a single or a double garage moves the range in step. Here is what else moves it, the planning rule that applies to attached garages, and how we get from a guide to a price for yours.
 
 ## What moves the price
 
@@ -47,7 +47,7 @@ A garage that stands apart from the house, a garage at the front, a protected st
 
 ## How we price a real garage conversion
 
-The calculator gives you a guide price. It is not our price for your job: most jobs need a site visit before we can price them.
+The calculator gives you guide prices. Neither is our price for your job: most jobs need a site visit before we can price them.
 
 1. **Talk to us.** Start with a free 20-minute phone call, a free 60-minute site visit, or both. On a visit we look at the garage with you and measure up.
 2. **Get an estimate.** We send you an estimate: a price range for the work, VAT included.
