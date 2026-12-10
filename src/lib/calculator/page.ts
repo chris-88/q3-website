@@ -1,6 +1,14 @@
 import { bookingLink } from '../booking'
 import { campaignFrom, withCampaign } from '../campaign'
 import { CalculatorError, type CalculatorClient, type CalculatorErrorKind } from './api'
+import {
+  HOW_WE_KEEP_IT_DOWN,
+  LABEL_INDUSTRY,
+  LABEL_Q3,
+  SAME_JOB,
+  sharedScale,
+  whyHeading,
+} from '../comparison'
 import type { Calculation, CalculatorConfig, RoomType } from './contract'
 import {
   HOME,
@@ -183,17 +191,76 @@ function partsList(parts: Calculation['rooms'][number]['parts']) {
   )
 }
 
-/** One labelled range on the result, when the industry and Q3 typical prices are shown together. */
-function priceBox(label: string, range: { low: number; high: number }, attr: string) {
+/** The two ranges on one shared scale (UX review 12). The bars are decorative; the text carries it. */
+function comparisonBlock(
+  industry: { low: number; high: number },
+  q3: { low: number; high: number },
+) {
+  const scale = sharedScale(industry, q3)
+  const row = (
+    key: 'industry' | 'q3',
+    label: string,
+    range: { low: number; high: number },
+    bar: { left: number; width: number },
+  ) =>
+    h(
+      'div',
+      { class: 'flex flex-col gap-2', attrs: { 'data-row': key } },
+      h(
+        'div',
+        { class: 'flex flex-wrap items-baseline justify-between gap-x-4' },
+        h('p', {
+          class: key === 'q3' ? 'text-ink' : 'text-muted',
+          attrs: { 'data-label': '' },
+          text: label,
+        }),
+        h('p', {
+          class: key === 'q3' ? 'text-section font-medium text-ink' : 'text-title text-muted',
+          attrs: { 'data-value': '' },
+          text: formatRange(range.low, range.high),
+        }),
+      ),
+      h(
+        'div',
+        {
+          class: 'relative h-2.5 border-t border-dotted border-rule',
+          attrs: { 'aria-hidden': 'true' },
+        },
+        h('span', {
+          class: `absolute top-0 h-2.5 rounded-sm ${key === 'q3' ? 'bg-ink' : 'bg-[#BDBDBD]'}`,
+          attrs: { 'data-bar': key, style: `left:${bar.left}%;width:${bar.width}%` },
+        }),
+      ),
+    )
   return h(
     'div',
     {
-      class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
-      attrs: { [attr]: '' },
+      class: 'flex flex-col gap-5 border-t-2 border-b border-ink border-b-rule pt-4 pb-5',
+      attrs: { 'data-compare': '' },
     },
-    h('p', { class: 'font-medium', text: label }),
-    h('p', { class: 'text-title font-medium', text: formatRange(range.low, range.high) }),
-    h('p', { class: 'text-muted', text: 'VAT included' }),
+    row('industry', LABEL_INDUSTRY, industry, scale.industry),
+    row('q3', LABEL_Q3, q3, scale.q3),
+  )
+}
+
+/** "How we keep the price down" (or "How we run your job"): the four items, wording from review 12. */
+function whySection(heading: string, extra: string) {
+  return h(
+    'section',
+    { class: `flex flex-col ${extra}`, attrs: { 'aria-labelledby': 'calc-why', 'data-why': '' } },
+    h('h3', { class: 'text-title font-medium pb-3', attrs: { id: 'calc-why' }, text: heading }),
+    h(
+      'ul',
+      { class: 'flex flex-col' },
+      ...HOW_WE_KEEP_IT_DOWN.map((item) =>
+        h(
+          'li',
+          { class: 'flex flex-col gap-1 border-t border-rule py-3' },
+          h('span', { class: 'font-medium', text: item.title }),
+          h('span', { text: item.text }),
+        ),
+      ),
+    ),
   )
 }
 
@@ -429,9 +496,9 @@ export function runCalculator({ root, client, location }: RunOptions): void {
 
   function view(cfg: CalculatorConfig): HTMLElement {
     if (state.step === 'result' && result) return resultView(cfg, result)
-    if (state.step === 2) return step2(cfg)
-    if (state.step === 3) return step3(cfg)
-    return step1(cfg)
+    // The steps keep a reading column; the result may use the page's width.
+    const step = state.step === 2 ? step2(cfg) : state.step === 3 ? step3(cfg) : step1(cfg)
+    return h('div', { class: 'max-w-[40rem]' }, step)
   }
 
   function step1(cfg: CalculatorConfig) {
@@ -782,66 +849,28 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         ...(fromRooms.some((l) => /planning/i.test(l)) ? [] : [NEVER_COVERED]),
       ]),
     ]
-    return h(
-      'div',
-      { class: 'flex flex-col gap-8' },
+    const heading = h('h2', {
+      class: 'text-section font-medium',
+      text: resultHeading(state, cfg),
+      attrs: { 'data-step-heading': '', tabindex: '-1' },
+    })
+    const changeAnswers = (extra: string) =>
+      h('button', {
+        class: `${quietLink} self-start ${extra}`,
+        attrs: { type: 'button' },
+        text: 'Change my answers',
+        on: { click: () => go(config && !hasStep3(state, config) ? 2 : 3) },
+      })
+    const actions = (both: boolean, extra = '') =>
       h(
         'div',
-        { class: 'flex flex-col gap-4' },
-        h('h2', {
-          class: 'text-section font-medium',
-          text: resultHeading(state, cfg),
-          attrs: { 'data-step-heading': '', tabindex: '-1' },
+        { class: `flex flex-col gap-3 ${extra}` },
+        h('p', {
+          attrs: { 'data-guide': '' },
+          text: both
+            ? `Guide prices, checked ${r.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`
+            : `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
         }),
-        ...(r.industry
-          ? [
-              // Chris, 2026-12-10: the industry typical price first, then Q3's, with equal
-              // weight. Just the two ranges: no difference worked out, no claim words.
-              h(
-                'div',
-                { class: 'grid gap-3 min-[480px]:grid-cols-2', attrs: { 'data-prices': '' } },
-                priceBox('Industry typical price', r.industry, 'data-industry'),
-                priceBox('Q3 typical price', r.range, 'data-range'),
-              ),
-              h('p', {
-                class: 'text-muted',
-                attrs: { 'data-summary': '' },
-                text: summary(state, cfg),
-              }),
-              h('p', {
-                attrs: { 'data-guide': '' },
-                text: `Guide prices, checked ${r.checkedLabel}. Neither is our price for your job: most jobs need a site visit before we can price them.`,
-              }),
-            ]
-          : [
-              h(
-                'div',
-                {
-                  class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
-                  attrs: { 'data-range': '' },
-                },
-                h('p', {
-                  class: 'text-section font-medium',
-                  text: formatRange(r.range.low, r.range.high),
-                }),
-                h('p', { class: 'font-medium', text: 'VAT included' }),
-                h('p', { class: 'text-muted', text: summary(state, cfg) }),
-              ),
-              h('p', {
-                attrs: { 'data-guide': '' },
-                text: `A guide price, checked ${r.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
-              }),
-            ]),
-        h('button', {
-          class: `${quietLink} self-start`,
-          attrs: { type: 'button' },
-          text: 'Change my answers',
-          on: { click: () => go(config && !hasStep3(state, config) ? 2 : 3) },
-        }),
-      ),
-      h(
-        'div',
-        { class: 'flex flex-col gap-3' },
         h('a', {
           class: 'btn w-full sm:w-auto sm:self-start',
           attrs: { href: book('call', r.id), 'data-book': 'call' },
@@ -850,25 +879,86 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         r.id &&
           h('p', {
             class: 'text-sm text-muted',
-            text: 'We’ll see the range you saw here, so you won’t need to explain it again.',
+            text: both
+              ? 'We’ll see the ranges you saw here, so you won’t need to explain them again.'
+              : 'We’ll see the range you saw here, so you won’t need to explain it again.',
           }),
         h('a', {
           class: `${quietLink} self-start`,
           attrs: { href: book('visit', r.id), 'data-book': 'visit' },
           text: 'Or book a site visit',
         }),
-      ),
+      )
+
+    // UX review 12: with the industry figure, two ranges on one shared scale, the four ways we
+    // keep the price down beside them on desktop and between them and the button on a phone.
+    const top = r.industry
+      ? h(
+          'div',
+          { class: 'grid gap-8 lg:grid-cols-[3fr_2fr] lg:gap-16' },
+          h(
+            'div',
+            { class: 'flex flex-col gap-3 lg:col-start-1' },
+            comparisonBlock(r.industry, r.range),
+            h('p', { attrs: { 'data-same-job': '' }, text: SAME_JOB }),
+            h(
+              'p',
+              { class: 'text-muted', attrs: { 'data-summary': '' } },
+              summary(state, cfg),
+              h('span', {
+                class: 'hidden lg:inline',
+                attrs: { 'aria-hidden': 'true' },
+                text: ' · ',
+              }),
+              changeAnswers('hidden min-h-0 lg:inline'),
+            ),
+            changeAnswers('lg:hidden'),
+          ),
+          whySection(
+            whyHeading([{ industry: r.industry, q3: r.range }]),
+            'lg:col-start-2 lg:row-span-2 lg:row-start-1',
+          ),
+          actions(true, 'lg:col-start-1 lg:row-start-2'),
+        )
+      : h(
+          'div',
+          { class: 'flex flex-col gap-4' },
+          h(
+            'div',
+            {
+              class: 'flex flex-col gap-1 rounded-control border-2 border-ink p-5',
+              attrs: { 'data-range': '' },
+            },
+            h('p', {
+              class: 'text-section font-medium',
+              text: formatRange(r.range.low, r.range.high),
+            }),
+            h('p', { class: 'font-medium', text: 'VAT included' }),
+            h('p', { class: 'text-muted', text: summary(state, cfg) }),
+          ),
+          changeAnswers(''),
+          actions(false),
+        )
+
+    return h(
+      'div',
+      { class: 'flex flex-col gap-8' },
+      heading,
+      top,
       showBreakdown &&
         h(
           'section',
-          { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-parts' } },
+          {
+            class: 'flex max-w-[40rem] flex-col gap-3',
+            attrs: { 'aria-labelledby': 'calc-parts' },
+          },
           h('h3', {
             class: 'text-title font-medium',
             attrs: { id: 'calc-parts' },
             text: r.industry
               ? several
-                ? 'Q3 typical price, by room'
-                : 'Q3 typical price, by part'
+                ? 'With Q3, room by room'
+                : 'With Q3, part by part'
               : several
                 ? 'What each room typically costs'
                 : 'What each part typically costs',
@@ -900,7 +990,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         ),
       h(
         'section',
-        { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-moves' } },
+        { class: 'flex max-w-[40rem] flex-col gap-3', attrs: { 'aria-labelledby': 'calc-moves' } },
         h('h3', {
           class: 'text-title font-medium',
           attrs: { id: 'calc-moves' },
@@ -910,7 +1000,10 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       ),
       h(
         'section',
-        { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-left-out' } },
+        {
+          class: 'flex max-w-[40rem] flex-col gap-3',
+          attrs: { 'aria-labelledby': 'calc-left-out' },
+        },
         h('h3', {
           class: 'text-title font-medium',
           attrs: { id: 'calc-left-out' },
