@@ -6,6 +6,7 @@ published: 2026-12-09
 checked: 2026-12-09
 group: rules
 order: 1
+job: extension
 rulesChecked: 2026-12-09
 ---
 

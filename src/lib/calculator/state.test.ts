@@ -10,6 +10,7 @@ import {
   formatRange,
   fromQuery,
   fromValue,
+  hasStep3,
   projectTypeFor,
   resultHeading,
   setLevel,
@@ -34,7 +35,14 @@ const siteUtm = {
 
 describe('reading config (contract v1)', () => {
   it('keeps what it can use and leaves the rest out, one item at a time', () => {
-    expect(config.roomTypes.map((t) => t.key)).toEqual(['bathroom', 'kitchen', 'other_room'])
+    expect(config.roomTypes.map((t) => t.key)).toEqual([
+      'bathroom',
+      'kitchen',
+      'other_room',
+      'extension',
+      'attic',
+      'garage',
+    ])
     expect(config.roomTypes[0]?.parts.map((p) => p.key)).not.toContain(undefined)
     expect(config.roomTypes[0]?.parts).toHaveLength(7)
     expect(config.severalMax).toBe(8)
@@ -43,7 +51,16 @@ describe('reading config (contract v1)', () => {
   })
 
   it('draws step 1 from config: whole home, the room types in order, several rooms', () => {
-    expect(firstStepCards(config)).toEqual([HOME, 'bathroom', 'kitchen', 'other_room', SEVERAL])
+    expect(firstStepCards(config)).toEqual([
+      HOME,
+      'bathroom',
+      'kitchen',
+      'other_room',
+      'extension',
+      'attic',
+      'garage',
+      SEVERAL,
+    ])
   })
 
   it('leaves out a job the config does not offer', () => {
@@ -68,7 +85,7 @@ describe('the steps and the request', () => {
     s = setSize(s, { preset: 'typical' })
     s = togglePart(s, 'bathroom', 'electrics', false)
     expect(toRequest(s, config)).toEqual({
-      version: 1,
+      version: 2,
       from: 'calculator',
       utm: siteUtm,
       job: 'one_room',
@@ -114,7 +131,7 @@ describe('the steps and the request', () => {
     expect(stepProblem(s, config, 3)).toBe('Choose how much work the home needs.')
     s = setLevel(s, 'mid')
     expect(toRequest(s, config)).toEqual({
-      version: 1,
+      version: 2,
       from: 'calculator',
       utm: siteUtm,
       job: 'whole_home',
@@ -152,7 +169,7 @@ describe('the query, from and utm', () => {
   it('?job= opens step 2 for a job it offers; anything else starts at step 1', () => {
     expect(fromQuery(config, 'bathroom')).toMatchObject({ step: 2, choice: 'bathroom' })
     expect(fromQuery(config, HOME)).toMatchObject({ step: 2, choice: HOME })
-    expect(fromQuery(config, 'garage')).toMatchObject({ step: 1, choice: null })
+    expect(fromQuery(config, 'loft_pod')).toMatchObject({ step: 1, choice: null })
     expect(fromQuery(config, null)).toMatchObject({ step: 1 })
   })
 
@@ -192,5 +209,50 @@ describe('sizes and money', () => {
 
   it('formats a range in whole euro', () => {
     expect(formatRange(9000, 14000)).toBe('€9,000 – €14,000')
+  })
+})
+
+describe('jobs with one part: extension, attic and garage conversion', () => {
+  it('has no parts step, sends its one part, and reads well', () => {
+    const s = setSize(choose(emptyState(), config, 'extension'), { preset: 'typical' })
+    expect(hasStep3(s, config)).toBe(false)
+    expect(toRequest(s, config)).toMatchObject({
+      job: 'one_room',
+      rooms: [{ type: 'extension', size: { preset: 'typical' }, parts: ['build'] }],
+    })
+    expect(summary(s, config)).toBe('Typical extension, about 25 m²')
+    expect(resultHeading(s, config)).toBe('Extensions like this typically cost')
+    expect(projectTypeFor(s, config)).toBe('Extension')
+  })
+
+  it('names conversions plainly and books a garage as something else', () => {
+    const attic = setSize(choose(emptyState(), config, 'attic'), { m2: 30 })
+    expect(resultHeading(attic, config)).toBe('Attic conversions like this typically cost')
+    expect(summary(attic, config)).toBe('Attic conversion, about 30 m²')
+    expect(projectTypeFor(attic, config)).toBe('Attic conversion')
+    const garage = setSize(choose(emptyState(), config, 'garage'), { preset: 'typical' })
+    expect(projectTypeFor(garage, config)).toBe('Something else')
+    expect(stepProblem(setSize(garage, { m2: 60 }), config, 2)).toBe(
+      'Enter a size between 8 and 50 m².',
+    )
+  })
+
+  it('in several rooms, step 3 appears only when some room has parts to choose', () => {
+    let s = choose(emptyState(), config, SEVERAL)
+    s = setRoomCount(s, config, 'extension', 1)
+    s = setRoomCount(s, config, 'garage', 1)
+    expect(hasStep3(s, config)).toBe(false)
+    expect(toRequest(s, config)).toMatchObject({
+      rooms: [
+        { type: 'extension', parts: ['build'] },
+        { type: 'garage', parts: ['convert'] },
+      ],
+    })
+    s = setRoomCount(s, config, 'kitchen', 1)
+    expect(hasStep3(s, config)).toBe(true)
+  })
+
+  it('whole home still has its level step', () => {
+    expect(hasStep3(choose(emptyState(), config, HOME), config)).toBe(true)
   })
 })

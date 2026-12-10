@@ -5,7 +5,7 @@ slug: 1930s-semi-renovation
 published: 2026-12-09
 checked: 2026-12-09
 group: costs
-order: 6
+order: 10
 figure: whole_home_full
 job: whole_home
 ---
@@ -51,7 +51,7 @@ Living in the house through a full renovation is hard. Many people move out for 
 
 ## What the figure leaves out
 
-The calculator's range is a price per square metre of floor area for the level you choose. It does not cover extensions, attic conversions, structural work such as taking down a wall, planning and design fees, or furniture.
+The calculator's range is a price per square metre of floor area for the level you choose. It does not cover extensions or attic conversions (the calculator prices those as their own jobs), structural work such as taking down a wall, planning and design fees, or furniture.
 
 If you are replacing windows and doors, there may be an SEAI grant. Our page on [SEAI grants for windows and doors](/costs/seai-grants-windows-doors/) says what it requires.
 

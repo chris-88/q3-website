@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { fixtureCalculation } from '../src/lib/calculator/fixture'
+import { fixtureCalculation, fixtureExtension } from '../src/lib/calculator/fixture'
 import { mockCalculator } from './calculator-mock'
 import { BOOKING, PAGES } from './pages'
 
@@ -76,7 +76,7 @@ test('a bathroom, start to finish: the request, the result and the booking links
   const calc = bodies.find((b) => b.action === 'calculate')
   expect(calc).toEqual({
     action: 'calculate',
-    version: 1,
+    version: 2,
     from: 'calculator',
     utm: {
       source: 'q3website',
@@ -168,7 +168,7 @@ test('?job= opens at the size step and &from= goes to the calculation', async ({
 
 test('an unknown job in the link is ignored: step 1', async ({ page }) => {
   await mockCalculator(page)
-  await page.goto(`${CALC_PATH}?job=garage&from=../../etc`)
+  await page.goto(`${CALC_PATH}?job=loft_pod&from=../../etc`)
   await expect(heading(page)).toHaveText('What are you doing?')
 })
 
@@ -178,11 +178,14 @@ test('draws only what it can use: unknown jobs, room types and parts are left ou
   await mockCalculator(page)
   await page.goto(CALC_PATH)
   const cards = page.locator('fieldset label')
-  await expect(cards.locator('.text-lg')).toHaveText([
+  await expect(cards.locator('span.font-medium')).toHaveText([
     'Whole home renovation',
     'Bathroom',
     'Kitchen',
     'Another room',
+    'Extension',
+    'Attic conversion',
+    'Garage conversion',
     'Several rooms',
   ])
   await page.locator('label', { hasText: 'Bathroom' }).click()
@@ -425,4 +428,99 @@ test('no page but the calculator loads the calculator script', async ({ page }) 
       expect(src, path).not.toMatch(/calculator/i)
     }
   }
+})
+
+test('eight choices on step 1 fit a 320px phone in one column of 48px cards', async ({ page }) => {
+  await mockCalculator(page)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto(CALC_PATH)
+  const cards = page.locator('fieldset label')
+  await expect(cards).toHaveCount(8)
+  const boxes = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
+  for (const b of boxes) {
+    expect(b.height).toBeGreaterThanOrEqual(47.5)
+    expect(b.right).toBeLessThanOrEqual(320)
+  }
+  // One column: every card starts at the same left edge.
+  expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1)
+  expect(await noSideways(page)).toBeLessThanOrEqual(0)
+})
+
+test('an extension: two steps, its one part sent, a plain result and the right booking type', async ({
+  page,
+}) => {
+  const bodies = await mockCalculator(page, { calculation: fixtureExtension })
+  await page.goto(CALC_PATH)
+  await page.locator('label', { hasText: 'Extension' }).click()
+  await next(page).click()
+  await expect(heading(page)).toHaveText('How big is the extension?')
+  await expect(page.getByText('Step 2 of 2')).toBeVisible()
+  await expect(next(page)).toHaveCount(0)
+  await expect(page.getByText(UNDER_BUTTON)).toBeVisible()
+  await page.locator('label', { hasText: 'Typical' }).click()
+  await see(page).click()
+
+  await expect(heading(page)).toHaveText('Extensions like this typically cost')
+  await expect(heading(page)).toBeFocused()
+  await expect(page.locator('[data-range]')).toContainText('€64,000 – €81,000')
+  await expect(page.locator('[data-range]')).toContainText('Typical extension, about 25 m²')
+  await expect(page.locator('[data-range]')).not.toContainText('usual parts')
+  // One part is not broken down.
+  await expect(page.locator('#calc-parts')).toHaveCount(0)
+  await expect(page.locator('#calc-left-out + ul li')).toHaveText([
+    'Professional fees, planning and design',
+    'A kitchen or bathroom fitted inside (priced as its own room)',
+  ])
+  expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
+    job: 'one_room',
+    rooms: [{ type: 'extension', size: { preset: 'typical' }, parts: ['build'] }],
+  })
+  await expect(page.locator('[data-book="call"]')).toHaveAttribute(
+    'href',
+    `${BOOKING}?appointment=call&project_type=Extension&calc=${fixtureExtension.id}&${tags}`,
+  )
+  // Change my answers goes back to the size step.
+  await page.getByRole('button', { name: 'Change my answers' }).click()
+  await expect(heading(page)).toHaveText('How big is the extension?')
+  expect(await axe(page)).toEqual([])
+})
+
+test('a garage conversion books as something else; ?job=attic opens at its size step', async ({
+  page,
+}) => {
+  await mockCalculator(page, { calculation: fixtureExtension })
+  await page.goto(`${CALC_PATH}?job=garage`)
+  await expect(heading(page)).toHaveText('How big is the garage conversion?')
+  await page.locator('label', { hasText: 'Small' }).click()
+  await see(page).click()
+  await expect(heading(page)).toHaveText('Garage conversions like this typically cost')
+  await expect(page.locator('[data-book="call"]')).toHaveAttribute(
+    'href',
+    /project_type=Something%20else&calc=/,
+  )
+  await page.goto(`${CALC_PATH}?job=attic`)
+  await expect(heading(page)).toHaveText('How big is the attic conversion?')
+})
+
+test('several rooms with an extension and a kitchen: parts only for the kitchen', async ({
+  page,
+}) => {
+  const bodies = await mockCalculator(page)
+  await page.goto(`${CALC_PATH}?job=several_rooms`)
+  await page.getByRole('button', { name: 'One more: extension' }).click()
+  await page.getByRole('button', { name: 'One more: kitchen' }).click()
+  await next(page).click()
+  await expect(page.locator('legend')).toHaveText(['Kitchen'])
+  await see(page).click()
+  await expect(heading(page)).toHaveText('Rooms like these typically cost')
+  expect(bodies.find((b) => b.action === 'calculate')).toMatchObject({
+    job: 'several_rooms',
+    rooms: [
+      {
+        type: 'kitchen',
+        parts: ['strip_out', 'units', 'plumbing_electrics', 'splashback', 'floor', 'plaster_paint'],
+      },
+      { type: 'extension', parts: ['build'] },
+    ],
+  })
 })

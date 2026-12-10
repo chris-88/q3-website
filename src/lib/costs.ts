@@ -3,7 +3,15 @@ import raw from '../data/costs.json'
 import { formatRange } from './calculator/state'
 
 /** The calculator jobs a post can hand over to (`?job=`). */
-export const COST_JOBS = ['bathroom', 'kitchen', 'whole_home'] as const
+export const COST_JOBS = [
+  'bathroom',
+  'kitchen',
+  'whole_home',
+  'extension',
+  'attic',
+  'garage',
+  'several_rooms',
+] as const
 export type CostJob = (typeof COST_JOBS)[number]
 
 const figure = z.object({

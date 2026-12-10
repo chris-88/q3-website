@@ -20,7 +20,9 @@ const {
   rulesChecked,
 } = post.data
 const { Content } = await render(post)
-const figure = figureKey ? figureFor(figureKey) : null
+// One or more guide ranges, each shown on its own and never added together.
+const figures = figureKey ? [figureKey].flat().map(figureFor) : []
+const checkedLabel = figures[0]?.checkedLabel
 const site = Astro.site ?? new URL('https://q3interiors.ie')
 const url = new URL(costsPath(slug), site).toString()
 const day = (d: Date) => d.toISOString().slice(0, 10)
@@ -76,15 +78,23 @@ const breadcrumbs = {
           {`We checked these rules on ${longDay(rulesChecked)}. They change, so check them again before you start. This page is general information, not planning or legal advice.`}
         </p>
       )}
-      {figure && (
+      {figures.length > 0 && (
         <div class="flex flex-col gap-2 rounded-control border-2 border-ink p-5" data-figure>
-          <p class="text-lg">
-            {figure.typicalCase} typically costs <strong class="font-medium">{figure.range}</strong>
-            , VAT included.
-          </p>
+          {figures.map((f) => (
+            <p class="text-lg" data-figure-line>
+              {`${f.typicalCase} typically costs `}
+              <strong class="font-medium">{f.range}</strong>
+              {', VAT included.'}
+            </p>
+          ))}
+          {figures.length > 1 && (
+            <p data-separate>
+              These are separate guide ranges: the calculator prices each as its own job. They are
+              not added together.
+            </p>
+          )}
           <p class="text-muted" data-guide>
-            A guide price, checked {figure.checkedLabel}. It is not our price for your job: most
-            jobs need a site visit before we can price them.
+            {`A guide price, checked ${checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`}
           </p>
         </div>
       )}
@@ -107,7 +117,7 @@ const breadcrumbs = {
       <p class="mt-2 mb-5 text-muted">
         {job
           ? "Three short questions. We don't ask for your name or number to show it."
-          : "Our price calculator covers bathrooms, kitchens, other rooms and whole homes. It does not price extensions, attic conversions or garden buildings. We don't ask for your name or number to show a figure."}
+          : "Our price calculator covers bathrooms, kitchens, other rooms, extensions, attic and garage conversions and whole homes. It does not price garden buildings or windows. We don't ask for your name or number to show a figure."}
       </p>
       <a href={calculatorHref(job, slug)} class="btn">
         {ctaFor(job)}

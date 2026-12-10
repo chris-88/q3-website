@@ -11,10 +11,10 @@ type Figure = keyof typeof data.figures
 interface Post {
   title: string
   group: 'costs' | 'rules'
-  /** The calculator figure in the answer box, if any. */
-  figure?: Figure
+  /** The calculator figures in the answer box, if any: each its own range, never added. */
+  figures?: Figure[]
   /** The calculator job it hands over to, if any. */
-  job?: 'bathroom' | 'kitchen' | 'whole_home'
+  job?: keyof typeof data.ctas
   /** Carries the "rules checked" note. */
   rules?: boolean
   /** Grant amounts quoted from an official source: the only € allowed outside the answer box. */
@@ -25,43 +25,71 @@ const POSTS: Record<string, Post> = {
   'bathroom-renovation-cost': {
     title: 'How much does a bathroom renovation cost in Ireland?',
     group: 'costs',
-    figure: 'bathroom',
+    figures: ['bathroom'],
     job: 'bathroom',
   },
   'en-suite-cost': {
     title: 'How much does an en suite cost in Ireland?',
     group: 'costs',
-    figure: 'bathroom_small',
+    figures: ['bathroom_small'],
     job: 'bathroom',
   },
   'downstairs-toilet-cost': {
     title: 'How much does it cost to put a toilet downstairs?',
     group: 'costs',
-    figure: 'bathroom_small',
+    figures: ['bathroom_small'],
     job: 'bathroom',
   },
   'new-kitchen-cost': {
     title: 'How much does a new kitchen cost in Ireland?',
     group: 'costs',
-    figure: 'kitchen',
+    figures: ['kitchen'],
     job: 'kitchen',
+  },
+  'kitchen-extension-cost': {
+    title: 'How much does a kitchen extension cost in Ireland?',
+    group: 'costs',
+    figures: ['extension', 'kitchen'],
+    job: 'several_rooms',
+    rules: true,
+  },
+  'extension-cost': {
+    title: 'How much does an extension cost in Ireland?',
+    group: 'costs',
+    figures: ['extension'],
+    job: 'extension',
+    rules: true,
+  },
+  'attic-conversion-cost': {
+    title: 'How much does an attic conversion cost in Dublin?',
+    group: 'costs',
+    figures: ['attic'],
+    job: 'attic',
+    rules: true,
+  },
+  'garage-conversion-cost': {
+    title: 'How much does a garage conversion cost in Ireland?',
+    group: 'costs',
+    figures: ['garage'],
+    job: 'garage',
+    rules: true,
   },
   'house-renovation-cost': {
     title: 'How much does it cost to renovate a house in Ireland?',
     group: 'costs',
-    figure: 'whole_home',
+    figures: ['whole_home'],
     job: 'whole_home',
   },
   '1930s-semi-renovation': {
     title: 'What does renovating a 1930s semi involve?',
     group: 'costs',
-    figure: 'whole_home_full',
+    figures: ['whole_home_full'],
     job: 'whole_home',
   },
   'derelict-house-renovation-cost': {
     title: 'How much does it cost to renovate a derelict house?',
     group: 'costs',
-    figure: 'whole_home_full',
+    figures: ['whole_home_full'],
     job: 'whole_home',
     rules: true,
     grants: ['€50,000', '€20,000', '€70,000'],
@@ -69,21 +97,25 @@ const POSTS: Record<string, Post> = {
   'planning-exemptions-2026': {
     title: 'What are the new planning exemptions in Ireland for 2026?',
     group: 'rules',
+    job: 'extension',
     rules: true,
   },
   'extension-without-planning-permission': {
     title: 'How big can an extension be without planning permission in Ireland?',
     group: 'rules',
+    job: 'extension',
     rules: true,
   },
   'dormer-without-planning-permission': {
     title: 'Can you build a dormer without planning permission?',
     group: 'rules',
+    job: 'attic',
     rules: true,
   },
   'attic-conversion-bedroom': {
     title: 'Can an attic conversion be classed as a bedroom?',
     group: 'rules',
+    job: 'attic',
     rules: true,
   },
   'granny-flat-ireland': {
@@ -153,11 +185,17 @@ for (const slug of COST_POSTS) {
     // The calculator figure, worded as the calculator words it, only where the post has one.
     const box = page.locator('[data-figure]')
     let outside = await main.innerText()
-    if (post.figure) {
-      const f = data.figures[post.figure]
-      await expect(box).toContainText(
-        `${f.typicalCase} typically costs ${euro(f.low)} – ${euro(f.high)}, VAT included.`,
+    if (post.figures) {
+      const lines = box.locator('[data-figure-line]')
+      await expect(lines).toHaveText(
+        post.figures.map((k) => {
+          const f = data.figures[k]
+          return `${f.typicalCase} typically costs ${euro(f.low)} – ${euro(f.high)}, VAT included.`
+        }),
       )
+      // Two ranges are never added into one number.
+      if (post.figures.length > 1)
+        await expect(box.locator('[data-separate]')).toContainText('They are not added together.')
       await expect(box.locator('[data-guide]')).toHaveText(
         `A guide price, checked ${data.checkedLabel}. It is not our price for your job: most jobs need a site visit before we can price them.`,
       )

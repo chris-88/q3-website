@@ -10,6 +10,8 @@ import {
   firstStepCards,
   formatRange,
   fromQuery,
+  hasPartChoice,
+  hasStep3,
   kindOf,
   noun,
   projectTypeFor,
@@ -81,6 +83,9 @@ const NEVER_COVERED = 'Structural work, planning and design fees'
 
 const card =
   'flex min-h-16 cursor-pointer flex-col justify-center rounded-control border border-edge px-5 py-3 hover:border-ink has-[input:checked]:border-2 has-[input:checked]:border-ink has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-action'
+/** Step 1 with many choices: the same cards, tighter, so eight fit a phone screen. */
+const compactCard =
+  'flex min-h-12 cursor-pointer flex-col justify-center rounded-control border border-edge px-4 py-2 hover:border-ink has-[input:checked]:border-2 has-[input:checked]:border-ink has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-action'
 const chip =
   'inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-edge px-4 text-ink has-[input:checked]:border-ink has-[input:checked]:bg-ink has-[input:checked]:text-white has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-action'
 const secondaryBtn =
@@ -96,11 +101,11 @@ function loadingView() {
   })
 }
 
-function stepHeader(step: 1 | 2 | 3, title: string) {
+function stepHeader(step: 1 | 2 | 3, title: string, total: 2 | 3 = 3) {
   return h(
     'div',
     { class: 'flex flex-col gap-1' },
-    h('p', { class: 'text-sm text-muted', text: `Step ${step} of 3` }),
+    h('p', { class: 'text-sm text-muted', text: `Step ${step} of ${total}` }),
     h('h2', {
       class: 'text-section font-medium',
       text: title,
@@ -250,7 +255,9 @@ export function runCalculator({ root, client, location }: RunOptions): void {
 
   async function calculate() {
     if (!config || busy) return
-    const issue = stepProblem(state, config, 3)
+    const issue =
+      stepProblem(state, config, 2) ??
+      (hasStep3(state, config) ? stepProblem(state, config, 3) : null)
     const request = toRequest(state, config, { from: params.get('from'), campaign })
     if (issue || !request) {
       problem = issue ?? 'Check your answers and try again.'
@@ -271,7 +278,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       callError = error instanceof CalculatorError ? error.kind : 'server'
       if (callError === 'unknown_option') {
         await refreshConfig()
-        if (state.step !== 3) state = { ...state, step: 1 }
+        if (state.step !== 2 && state.step !== 3) state = { ...state, step: 1 }
       }
       focusNext = 'error'
       render()
@@ -339,6 +346,44 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       on: { click: () => go(to) },
     })
 
+  /** Two steps when there is nothing to choose on step 3 (an extension, a conversion). */
+  const steps = (): 2 | 3 => (config && !hasStep3(state, config) ? 2 : 3)
+
+  /** The price button, its status, any error and the line about what we save. */
+  function submitBlock(back: Step): Child[] {
+    const submit = h('button', {
+      class: 'btn w-full sm:w-auto',
+      attrs: { type: 'button', ...(busy ? { 'aria-disabled': 'true' } : {}) },
+      text: busy ? 'Working it out…' : 'See the typical price',
+      on: { click: () => void calculate() },
+    })
+    return [
+      callError && alertBox('We could not work out the price.', ERROR_TEXT[callError]),
+      h(
+        'div',
+        { class: 'flex flex-col gap-3' },
+        nav(back, submit),
+        h('p', {
+          class: 'sr-only',
+          attrs: { role: 'status' },
+          text: busy ? 'Working it out' : '',
+        }),
+        h(
+          'p',
+          { class: 'text-sm text-muted' },
+          'We save your answers and the range we show, without your name. If you book a call, we’ll see them. ',
+          h('a', { class: 'underline', attrs: { href: PRIVACY_HREF }, text: 'How we use them' }),
+        ),
+      ),
+    ]
+  }
+
+  /** Step 2's way forward: Continue to step 3, or straight to the price when there is no step 3. */
+  function forward2(): Child[] {
+    if (steps() === 3) return [nav(1, continueBtn(3))]
+    return submitBlock(1)
+  }
+
   function view(cfg: CalculatorConfig): HTMLElement {
     if (state.step === 'result' && result) return resultView(cfg, result)
     if (state.step === 2) return step2(cfg)
@@ -347,7 +392,9 @@ export function runCalculator({ root, client, location }: RunOptions): void {
   }
 
   function step1(cfg: CalculatorConfig) {
-    const cards = firstStepCards(cfg).map((choice) => {
+    const choices = firstStepCards(cfg)
+    const compact = choices.length > 5
+    const cards = choices.map((choice) => {
       const t = typeByKey(cfg, choice)
       const title =
         choice === HOME ? (cfg.home?.label ?? '') : choice === SEVERAL ? 'Several rooms' : t!.label
@@ -359,12 +406,12 @@ export function runCalculator({ root, client, location }: RunOptions): void {
             : t?.hint
       return h(
         'label',
-        { class: card },
+        { class: compact ? compactCard : card },
         radio('calc-job', choice, state.choice === choice, () =>
           update(choose(state, cfg, choice)),
         ),
-        h('span', { class: 'text-lg font-medium', text: title }),
-        hint && h('span', { class: 'text-muted', text: hint }),
+        h('span', { class: compact ? 'font-medium' : 'text-lg font-medium', text: title }),
+        hint && h('span', { class: compact ? 'text-sm text-muted' : 'text-muted', text: hint }),
       )
     })
     return h(
@@ -375,7 +422,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       h(
         'fieldset',
         {
-          class: 'm-0 flex flex-col gap-3 border-0 p-0',
+          class: `m-0 flex flex-col border-0 p-0 ${compact ? 'gap-2' : 'gap-3'}`,
           attrs: { 'aria-labelledby': 'calc-step-heading' },
         },
         ...cards,
@@ -467,7 +514,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       return h(
         'div',
         { class: 'flex flex-col gap-6' },
-        stepHeader(2, 'How big is the home?'),
+        stepHeader(2, 'How big is the home?', steps()),
         problemBox(),
         h(
           'div',
@@ -483,7 +530,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
             text: `Between ${min} and ${max} m². It is on your BER certificate.`,
           }),
         ),
-        nav(1, continueBtn(3)),
+        ...forward2(),
       )
     }
     const t = typeByKey(cfg, state.choice)
@@ -491,7 +538,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     return h(
       'div',
       { class: 'flex flex-col gap-6' },
-      stepHeader(2, `How big is the ${noun(t)}?`),
+      stepHeader(2, `How big is the ${noun(t)}?`, steps()),
       problemBox(),
       h(
         'fieldset',
@@ -502,7 +549,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
         ...sizeCards(t),
       ),
       ownRoomSize(),
-      nav(1, continueBtn(3)),
+      ...forward2(),
     )
   }
 
@@ -592,11 +639,11 @@ export function runCalculator({ root, client, location }: RunOptions): void {
     return h(
       'div',
       { class: 'flex flex-col gap-6' },
-      stepHeader(2, 'Which rooms?'),
+      stepHeader(2, 'Which rooms?', steps()),
       problemBox(),
       h('p', { class: 'text-muted', text: `Up to ${max} rooms.` }),
       h('ul', { class: 'flex flex-col' }, ...rows),
-      nav(1, continueBtn(3)),
+      ...forward2(),
     )
   }
 
@@ -659,7 +706,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
       const t = typeByKey(cfg, state.choice)
       const types =
         kind === 'several_rooms'
-          ? cfg.roomTypes.filter((r) => (state.rooms[r.key]?.count ?? 0) > 0)
+          ? cfg.roomTypes.filter((r) => (state.rooms[r.key]?.count ?? 0) > 0 && hasPartChoice(r))
           : t
             ? [t]
             : []
@@ -669,42 +716,29 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           : `A typical ${noun(t)} job includes all of these. Tap any you don’t need.`
       body = [h('p', { text: intro }), ...types.map((r) => partChips(r, kind === 'several_rooms'))]
     }
-    const submit = h('button', {
-      class: 'btn w-full sm:w-auto',
-      attrs: { type: 'button', ...(busy ? { 'aria-disabled': 'true' } : {}) },
-      text: busy ? 'Working it out…' : 'See the typical price',
-      on: { click: () => void calculate() },
-    })
     return h(
       'div',
       { class: 'flex flex-col gap-6' },
-      stepHeader(3, title),
+      stepHeader(3, title, steps()),
       problemBox(),
       ...body,
-      callError && alertBox('We could not work out the price.', ERROR_TEXT[callError]),
-      h(
-        'div',
-        { class: 'flex flex-col gap-3' },
-        nav(2, submit),
-        h('p', {
-          class: 'sr-only',
-          attrs: { role: 'status' },
-          text: busy ? 'Working it out' : '',
-        }),
-        h(
-          'p',
-          { class: 'text-sm text-muted' },
-          'We save your answers and the range we show, without your name. If you book a call, we’ll see them. ',
-          h('a', { class: 'underline', attrs: { href: PRIVACY_HREF }, text: 'How we use them' }),
-        ),
-      ),
+      ...submitBlock(2),
     )
   }
 
   function resultView(cfg: CalculatorConfig, r: Calculation) {
     const several = kindOf(state) === 'several_rooms'
-    const withParts = r.rooms.filter((room) => room.parts.length > 0)
-    const leftOut = [...new Set([...r.rooms.flatMap((room) => room.leftOut), NEVER_COVERED])]
+    // Parts are worth listing only where a room has more than one; several rooms list each room.
+    const withParts = r.rooms.filter((room) => room.parts.length > 1)
+    const showBreakdown = several ? r.rooms.length > 1 : withParts.length > 0
+    const fromRooms = r.rooms.flatMap((room) => room.leftOut)
+    // The general line, unless the backend already says planning and design are left out.
+    const leftOut = [
+      ...new Set([
+        ...fromRooms,
+        ...(fromRooms.some((l) => /planning/i.test(l)) ? [] : [NEVER_COVERED]),
+      ]),
+    ]
     return h(
       'div',
       { class: 'flex flex-col gap-8' },
@@ -743,7 +777,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           class: `${quietLink} self-start`,
           attrs: { type: 'button' },
           text: 'Change my answers',
-          on: { click: () => go(3) },
+          on: { click: () => go(config && !hasStep3(state, config) ? 2 : 3) },
         }),
       ),
       h(
@@ -765,21 +799,23 @@ export function runCalculator({ root, client, location }: RunOptions): void {
           text: 'Or book a site visit',
         }),
       ),
-      withParts.length > 0 &&
+      showBreakdown &&
         h(
           'section',
           { class: 'flex flex-col gap-3', attrs: { 'aria-labelledby': 'calc-parts' } },
           h('h3', {
             class: 'text-title font-medium',
             attrs: { id: 'calc-parts' },
-            text: 'What each part typically costs',
+            text: several ? 'What each room typically costs' : 'What each part typically costs',
           }),
           h('p', {
             class: 'text-sm text-muted',
-            text: 'Each part is rounded on its own, so the parts will not add up exactly to the range.',
+            text: several
+              ? 'Each room and part is rounded on its own, so they will not add up exactly to the range.'
+              : 'Each part is rounded on its own, so the parts will not add up exactly to the range.',
           }),
           ...(several
-            ? withParts.map((room) =>
+            ? r.rooms.map((room) =>
                 h(
                   'div',
                   { class: 'flex flex-col gap-1 pt-2' },
@@ -792,7 +828,7 @@ export function runCalculator({ root, client, location }: RunOptions): void {
                       text: formatRange(room.shown.low, room.shown.high),
                     }),
                   ),
-                  partsList(room.parts),
+                  room.parts.length > 1 && partsList(room.parts),
                 ),
               )
             : withParts.map((room) => partsList(room.parts))),

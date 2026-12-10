@@ -1,11 +1,11 @@
 /**
- * Test data only (unit and e2e): the live `config` of 2026-12-09 (contract v1,
+ * Test data only (unit and e2e): the live `config` of 2026-12-11 (rate table version 2, contract v1,
  * chris-88/q3-interiors docs/calculator.md) plus things a newer backend might send, which the page
  * must leave out or ignore; and a `calculate` response with test figures. The live page only ever
  * shows what the backend returns.
  */
 export const fixtureConfig = {
-  version: 1,
+  version: 2,
   checked_month: '2026-12',
   checked_label: 'December 2026',
   jobs: [
@@ -23,8 +23,8 @@ export const fixtureConfig = {
       label: 'Whole home renovation',
     },
     {
-      key: 'extension',
-      label: 'Extension',
+      key: 'new_build',
+      label: 'New build',
     },
   ],
   room_types: [
@@ -200,8 +200,116 @@ export const fixtureConfig = {
       always_left_out: ['Fitted wardrobes and other fitted furniture'],
     },
     {
+      key: 'extension',
+      label: 'Extension',
+      hint: 'Single storey',
+      project_type_label: 'Extension',
+      min_m2: 5,
+      max_m2: 80,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 15,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 25,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 40,
+        },
+      ],
+      parts: [
+        {
+          key: 'build',
+          label: 'Building the extension, finished inside',
+          default_on: true,
+        },
+      ],
+      always_left_out: [
+        'Professional fees, planning and design',
+        'A kitchen or bathroom fitted inside (priced as its own room)',
+      ],
+    },
+    {
+      key: 'attic',
+      label: 'Attic conversion',
+      hint: null,
+      project_type_label: 'Attic conversion',
+      min_m2: 8,
+      max_m2: 80,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 15,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 25,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 40,
+        },
+      ],
+      parts: [
+        {
+          key: 'convert',
+          label: 'Converting the attic, finished inside',
+          default_on: true,
+        },
+      ],
+      always_left_out: [
+        'Professional fees, planning and design',
+        'A kitchen or bathroom fitted inside (priced as its own room)',
+      ],
+    },
+    {
       key: 'garage',
       label: 'Garage conversion',
+      hint: null,
+      project_type_label: 'Something else',
+      min_m2: 8,
+      max_m2: 50,
+      sizes: [
+        {
+          key: 'small',
+          label: 'Small',
+          m2: 15,
+        },
+        {
+          key: 'typical',
+          label: 'Typical',
+          m2: 18,
+        },
+        {
+          key: 'large',
+          label: 'Large',
+          m2: 25,
+        },
+      ],
+      parts: [
+        {
+          key: 'convert',
+          label: 'Converting the garage, finished inside',
+          default_on: true,
+        },
+      ],
+      always_left_out: [
+        'Professional fees, planning and design',
+        'A kitchen or bathroom fitted inside (priced as its own room)',
+      ],
+    },
+    {
+      key: 'loft_pod',
+      label: 'Loft pod',
       sizes: [],
       parts: [],
       always_left_out: [],
@@ -240,7 +348,7 @@ export const fixtureConfig = {
 
 export const fixtureCalculation = {
   id: '6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b',
-  version: 1,
+  version: 2,
   checked_month: '2026-12',
   checked_label: 'December 2026',
   shown: {
@@ -278,6 +386,36 @@ export const fixtureCalculation = {
         },
       ],
       left_out: ['Electrics and lighting'],
+    },
+  ],
+}
+
+/** An extension: one room, one part, no parts step. Test figures. */
+export const fixtureExtension = {
+  id: '0e5a7c1d-2b3f-4a5e-9c8d-7f6e5d4c3b2a',
+  version: 2,
+  checked_month: '2026-12',
+  checked_label: 'December 2026',
+  shown: { low_eur: 64000, high_eur: 81000 },
+  rooms: [
+    {
+      type: 'extension',
+      label: 'Extension',
+      m2: 25,
+      size: 'typical',
+      shown: { low_eur: 64000, high_eur: 81000 },
+      parts: [
+        {
+          key: 'build',
+          label: 'Building the extension, finished inside',
+          low_eur: 64000,
+          high_eur: 81000,
+        },
+      ],
+      left_out: [
+        'Professional fees, planning and design',
+        'A kitchen or bathroom fitted inside (priced as its own room)',
+      ],
     },
   ],
 }

@@ -1,6 +1,6 @@
 {
   "checkedLabel": "December 2026",
-  "note": "Each figure is what the live price calculator shows for that case, run on 2026-12-09. Change a range here (and the checked month) when the calculator's rates change; every post reads this file. `ctas` is the calculator button per hand-over job.",
+  "note": "Each figure is what the live price calculator shows for that case, run on 2026-12-09 (rate table version 1; extension, attic and garage on version 2, which kept every earlier figure). Change a range here (and the checked month) when the calculator's rates change; every post reads this file. `ctas` is the calculator button per hand-over job.",
   "figures": {
     "bathroom": {
       "plural": "Bathrooms",
@@ -31,11 +31,33 @@
       "typicalCase": "A home of about 100 m² with a full renovation (a rewire, a replumb, insulation and windows as well)",
       "low": 152000,
       "high": 238000
+    },
+    "extension": {
+      "plural": "Extensions",
+      "typicalCase": "A typical single-storey extension of about 25 m², built and finished inside,",
+      "low": 64000,
+      "high": 81000
+    },
+    "attic": {
+      "plural": "Attic conversions",
+      "typicalCase": "A typical attic conversion of about 25 m², finished inside,",
+      "low": 33000,
+      "high": 46000
+    },
+    "garage": {
+      "plural": "Garage conversions",
+      "typicalCase": "A typical garage conversion of about 18 m², finished inside,",
+      "low": 18500,
+      "high": 30000
     }
   },
   "ctas": {
     "bathroom": "See what a bathroom like yours typically costs",
     "kitchen": "See what a kitchen like yours typically costs",
-    "whole_home": "See what a home like yours typically costs"
+    "whole_home": "See what a home like yours typically costs",
+    "extension": "See what an extension like yours typically costs",
+    "attic": "See what an attic conversion like yours typically costs",
+    "garage": "See what a garage conversion like yours typically costs",
+    "several_rooms": "See what an extension and a kitchen typically cost"
   }
 }
