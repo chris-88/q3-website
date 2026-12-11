@@ -45,6 +45,12 @@ const og = ogImage ?? {
 const ogUrl = new URL(og.path, site).toString()
 const business = await loadBusiness()
 const isHome = Astro.url.pathname === '/'
+/** The header's text links, in order: the calculator first, For trades last and quiet. */
+const headerLinks = [
+  { href: '/price-calculator/', label: 'Price calculator', quiet: false },
+  { href: '/our-work/', label: 'Our work', quiet: false },
+  { href: '/for-trades/', label: 'For trades', quiet: true },
+]
 const orgJson = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'HomeAndConstructionBusiness',
@@ -125,44 +131,40 @@ const orgJson = JSON.stringify({
             />
           </a>
           <nav aria-label="Main" class="flex items-center gap-1 sm:gap-4">
-            <a
-              href="/our-work/"
-              class="hidden min-h-12 items-center rounded-control px-2 font-medium text-ink hover:underline min-[480px]:inline-flex"
-              aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
-            >
-              Our work
-            </a>
-            <a
-              href="/for-trades/"
-              class="hidden min-h-12 items-center rounded-control px-2 text-muted hover:text-ink hover:underline min-[480px]:inline-flex"
-              aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
-            >
-              For trades
-            </a>
+            {headerLinks.map((l) => (
+              <a
+                href={l.href}
+                class:list={[
+                  'hidden min-h-12 items-center rounded-control px-2 hover:underline lg:inline-flex',
+                  l.quiet ? 'text-muted hover:text-ink' : 'font-medium text-ink',
+                ]}
+                aria-current={Astro.url.pathname.startsWith(l.href) ? 'page' : undefined}
+              >
+                {l.label}
+              </a>
+            ))}
             <a href={bookHref} class="btn px-4 md:px-6">
               <span class="md:hidden">Book</span>
               <span class="hidden md:inline">Book a call or visit</span>
             </a>
           </nav>
         </div>
-        {/* Phones: the wordmark (144px minimum) and Book fill the first row, so the two text links
-             sit in a quiet second row below 480px. */}
-        <nav aria-label="Sections" class="border-t border-rule min-[480px]:hidden">
-          <div class="flex items-center gap-6 px-6">
-            <a
-              href="/our-work/"
-              class="inline-flex min-h-12 items-center rounded-control font-medium text-ink hover:underline"
-              aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
-            >
-              Our work
-            </a>
-            <a
-              href="/for-trades/"
-              class="inline-flex min-h-12 items-center rounded-control text-muted hover:text-ink hover:underline"
-              aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
-            >
-              For trades
-            </a>
+        {/* Below 1024px the wordmark (144px minimum) and Book fill the first row, so the three text
+             links sit in a quiet second row (48px targets; at 320px they fit with a 16px gutter). */}
+        <nav aria-label="Sections" class="border-t border-rule lg:hidden">
+          <div class="flex items-center gap-4 px-4 min-[360px]:gap-5 min-[360px]:px-6 md:px-8">
+            {headerLinks.map((l) => (
+              <a
+                href={l.href}
+                class:list={[
+                  'inline-flex min-h-12 shrink-0 items-center rounded-control hover:underline',
+                  l.quiet ? 'text-muted hover:text-ink' : 'font-medium text-ink',
+                ]}
+                aria-current={Astro.url.pathname.startsWith(l.href) ? 'page' : undefined}
+              >
+                {l.label}
+              </a>
+            ))}
           </div>
         </nav>
       </header>
