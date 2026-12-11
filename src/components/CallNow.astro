@@ -1,0 +1,37 @@
+---
+import { loadBusiness, telHref } from '../lib/business'
+
+interface Props {
+  /** On the black panel the outline and text turn white. */
+  onPanel?: boolean
+  /** Full width on a phone, beside other full-width actions. */
+  block?: boolean
+}
+
+// "Call now": hidden until the backend says calls are being taken (src/lib/call-now.ts, run from
+// Base.astro). The number is the business details' phone, the footer's one source.
+const { onPanel = false, block = false } = Astro.props
+const business = await loadBusiness()
+const phone = business?.contact_phone ?? null
+const apiUrl = process.env.Q3_API_URL ?? ''
+const anonKey = process.env.Q3_API_ANON_KEY ?? ''
+---
+
+{phone && (
+  <div data-call-now data-api={apiUrl} data-key={anonKey} hidden>
+    <a
+      href={telHref(phone)}
+      class:list={[
+        'btn',
+        block && 'w-full sm:w-auto',
+        onPanel
+          ? 'border-on-panel bg-transparent text-on-panel hover:bg-white/10'
+          : 'btn-secondary',
+      ]}
+    >
+      {/* A phone dials; where a tap cannot dial, the number is there to read. */}
+      <span class="pointer-fine:hidden">Call now</span>
+      <span class="hidden pointer-fine:inline">Call {phone}</span>
+    </a>
+  </div>
+)}
