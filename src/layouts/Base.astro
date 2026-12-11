@@ -17,6 +17,9 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
   /** Where the header's booking button goes: the page's own booking choices (id="book"). */
   bookHref?: string
+  /** A page with nothing to tap away to (the video page): the logo only, no menus, and a footer
+   * with just the business name. */
+  bare?: boolean
 }
 
 const {
@@ -28,6 +31,7 @@ const {
   bookHref = '#book',
   ogType = 'website',
   jsonLd,
+  bare = false,
 } = Astro.props
 const site = Astro.site ?? new URL('https://q3interiors.ie')
 const pageTitle = fullTitle ? title : `${title} | Q3 Interiors`
@@ -92,141 +96,163 @@ const orgJson = JSON.stringify({
     >
       Skip to content
     </a>
-    <header class="border-b border-rule">
-      <div class="mx-auto flex max-w-page items-center justify-between gap-2 px-4 md:px-8">
-        <a
-          href="/"
-          aria-label="Q3 Interiors home"
-          class="inline-flex min-h-12 shrink-0 items-center rounded-control p-2 md:p-3"
-        >
+    {bare ? (
+      <header class="border-b border-rule">
+        <div class="mx-auto flex max-w-page items-center justify-center px-4 md:px-8">
           <img
             src="/brand/q3-full-black.svg"
             width="160"
             height="61"
-            alt=""
-            class="block h-auto w-36 md:w-40"
+            alt="Q3 Interiors"
+            class="my-2 block h-auto w-36 md:my-3 md:w-40"
           />
-        </a>
-        <nav aria-label="Main" class="flex items-center gap-1 sm:gap-4">
-          <a
-            href="/our-work/"
-            class="hidden min-h-12 items-center rounded-control px-2 font-medium text-ink hover:underline min-[480px]:inline-flex"
-            aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
-          >
-            Our work
-          </a>
-          <a
-            href="/for-trades/"
-            class="hidden min-h-12 items-center rounded-control px-2 text-muted hover:text-ink hover:underline min-[480px]:inline-flex"
-            aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
-          >
-            For trades
-          </a>
-          <a href={bookHref} class="btn px-4 md:px-6">
-            <span class="md:hidden">Book</span>
-            <span class="hidden md:inline">Book a call or visit</span>
-          </a>
-        </nav>
-      </div>
-      {/* Phones: the wordmark (144px minimum) and Book fill the first row, so the two text links
-           sit in a quiet second row below 480px. */}
-      <nav aria-label="Sections" class="border-t border-rule min-[480px]:hidden">
-        <div class="flex items-center gap-6 px-6">
-          <a
-            href="/our-work/"
-            class="inline-flex min-h-12 items-center rounded-control font-medium text-ink hover:underline"
-            aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
-          >
-            Our work
-          </a>
-          <a
-            href="/for-trades/"
-            class="inline-flex min-h-12 items-center rounded-control text-muted hover:text-ink hover:underline"
-            aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
-          >
-            For trades
-          </a>
         </div>
-      </nav>
-    </header>
+      </header>
+    ) : (
+      <header class="border-b border-rule">
+        <div class="mx-auto flex max-w-page items-center justify-between gap-2 px-4 md:px-8">
+          <a
+            href="/"
+            aria-label="Q3 Interiors home"
+            class="inline-flex min-h-12 shrink-0 items-center rounded-control p-2 md:p-3"
+          >
+            <img
+              src="/brand/q3-full-black.svg"
+              width="160"
+              height="61"
+              alt=""
+              class="block h-auto w-36 md:w-40"
+            />
+          </a>
+          <nav aria-label="Main" class="flex items-center gap-1 sm:gap-4">
+            <a
+              href="/our-work/"
+              class="hidden min-h-12 items-center rounded-control px-2 font-medium text-ink hover:underline min-[480px]:inline-flex"
+              aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
+            >
+              Our work
+            </a>
+            <a
+              href="/for-trades/"
+              class="hidden min-h-12 items-center rounded-control px-2 text-muted hover:text-ink hover:underline min-[480px]:inline-flex"
+              aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
+            >
+              For trades
+            </a>
+            <a href={bookHref} class="btn px-4 md:px-6">
+              <span class="md:hidden">Book</span>
+              <span class="hidden md:inline">Book a call or visit</span>
+            </a>
+          </nav>
+        </div>
+        {/* Phones: the wordmark (144px minimum) and Book fill the first row, so the two text links
+             sit in a quiet second row below 480px. */}
+        <nav aria-label="Sections" class="border-t border-rule min-[480px]:hidden">
+          <div class="flex items-center gap-6 px-6">
+            <a
+              href="/our-work/"
+              class="inline-flex min-h-12 items-center rounded-control font-medium text-ink hover:underline"
+              aria-current={Astro.url.pathname.startsWith('/our-work/') ? 'page' : undefined}
+            >
+              Our work
+            </a>
+            <a
+              href="/for-trades/"
+              class="inline-flex min-h-12 items-center rounded-control text-muted hover:text-ink hover:underline"
+              aria-current={Astro.url.pathname.startsWith('/for-trades/') ? 'page' : undefined}
+            >
+              For trades
+            </a>
+          </div>
+        </nav>
+      </header>
+    )}
 
     <main id="main" class="flex-1">
       <slot />
     </main>
 
-    <footer class="on-panel border-t border-white/25 bg-panel text-on-panel">
-      <div class="mx-auto flex max-w-page flex-col gap-8 px-6 py-12 md:flex-row md:justify-between md:gap-16 md:px-10">
-        <div class="flex flex-col gap-6">
-          <img
-            src="/brand/q3-full-white.svg"
-            width="160"
-            height="61"
-            alt="Q3 Interiors"
-            class="block h-auto w-40"
-          />
-          {business && (business.contact_phone || business.contact_email) && (
-            <ul class="flex flex-col gap-1 text-base" aria-label="Contact">
-              {business.contact_phone && (
+    {bare ? (
+      <footer class="border-t border-rule">
+        <p class="mx-auto max-w-page px-6 py-6 text-center text-sm text-muted">
+          {business?.legal_name ?? business?.trading_name ?? 'Q3 Interiors'}
+        </p>
+      </footer>
+    ) : (
+      <footer class="on-panel border-t border-white/25 bg-panel text-on-panel">
+        <div class="mx-auto flex max-w-page flex-col gap-8 px-6 py-12 md:flex-row md:justify-between md:gap-16 md:px-10">
+          <div class="flex flex-col gap-6">
+            <img
+              src="/brand/q3-full-white.svg"
+              width="160"
+              height="61"
+              alt="Q3 Interiors"
+              class="block h-auto w-40"
+            />
+            {business && (business.contact_phone || business.contact_email) && (
+              <ul class="flex flex-col gap-1 text-base" aria-label="Contact">
+                {business.contact_phone && (
+                  <li>
+                    Phone{' '}
+                    <a class="underline" href={telHref(business.contact_phone)}>
+                      {business.contact_phone}
+                    </a>
+                  </li>
+                )}
+                {business.contact_email && (
+                  <li>
+                    Email{' '}
+                    <a class="underline" href={`mailto:${business.contact_email}`}>
+                      {business.contact_email}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            )}
+            {business?.service_area && <p class="text-base">We work in {business.service_area}.</p>}
+          </div>
+          <div class="flex flex-col gap-6 md:items-end">
+            <nav aria-label="Footer">
+              <ul class="flex flex-wrap gap-x-6 md:justify-end">
                 <li>
-                  Phone{' '}
-                  <a class="underline" href={telHref(business.contact_phone)}>
-                    {business.contact_phone}
+                  <a class="inline-flex min-h-12 items-center underline" href="/">
+                    Home
                   </a>
                 </li>
-              )}
-              {business.contact_email && (
                 <li>
-                  Email{' '}
-                  <a class="underline" href={`mailto:${business.contact_email}`}>
-                    {business.contact_email}
+                  <a class="inline-flex min-h-12 items-center underline" href="/our-work/">
+                    Our work
                   </a>
                 </li>
-              )}
-            </ul>
-          )}
-          {business?.service_area && <p class="text-base">We work in {business.service_area}.</p>}
+                <li>
+                  <a class="inline-flex min-h-12 items-center underline" href="/costs/">
+                    Guides
+                  </a>
+                </li>
+                <li>
+                  <a class="inline-flex min-h-12 items-center underline" href="/price-calculator/">
+                    Price calculator
+                  </a>
+                </li>
+                <li>
+                  <a class="inline-flex min-h-12 items-center underline" href="/for-trades/">
+                    For trades
+                  </a>
+                </li>
+                <li>
+                  <a class="inline-flex min-h-12 items-center underline" href="/privacy/">
+                    Privacy
+                  </a>
+                </li>
+              </ul>
+            </nav>
+            <p class="text-sm text-on-panel-hover">
+              {business?.legal_name ?? business?.trading_name ?? 'Q3 Interiors'}
+            </p>
+          </div>
         </div>
-        <div class="flex flex-col gap-6 md:items-end">
-          <nav aria-label="Footer">
-            <ul class="flex flex-wrap gap-x-6 md:justify-end">
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/">
-                  Home
-                </a>
-              </li>
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/our-work/">
-                  Our work
-                </a>
-              </li>
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/costs/">
-                  Guides
-                </a>
-              </li>
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/price-calculator/">
-                  Price calculator
-                </a>
-              </li>
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/for-trades/">
-                  For trades
-                </a>
-              </li>
-              <li>
-                <a class="inline-flex min-h-12 items-center underline" href="/privacy/">
-                  Privacy
-                </a>
-              </li>
-            </ul>
-          </nav>
-          <p class="text-sm text-on-panel-hover">
-            {business?.legal_name ?? business?.trading_name ?? 'Q3 Interiors'}
-          </p>
-        </div>
-      </div>
-    </footer>
+      </footer>
+    )}
 
     <Fragment set:html={'<!--/email_off-->'} />
     <script>
