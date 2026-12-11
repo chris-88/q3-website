@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
-import { CALCULATOR_HOST, CALCULATOR_PATH, mockCalculator } from './calculator-mock'
+import { expect, test } from './fixtures'
+import { CALCULATOR_HOST, CALCULATOR_PATH, CALL_NOW_PATH, mockCalculator } from './calculator-mock'
 import { BOOKING, HOMEOWNER_PAGES, PAGES, PROJECT_LINKS, bookingHrefs, site, slugs } from './pages'
 
 // The calculator page calls the booking backend; every test here gets the stub, never the real one.
@@ -469,9 +469,11 @@ test.describe('privacy', () => {
       if (u.protocol === 'data:' || u.hostname === '127.0.0.1') return
       const from = new URL(page.url()).pathname
       const allowed =
-        from === '/price-calculator/' &&
-        u.hostname === CALCULATOR_HOST &&
-        u.pathname === CALCULATOR_PATH
+        (from === '/price-calculator/' &&
+          u.hostname === CALCULATOR_HOST &&
+          u.pathname === CALCULATOR_PATH) ||
+        // "Call now" asks whether calls are being taken (faked here as closed).
+        (u.hostname === CALCULATOR_HOST && u.pathname === CALL_NOW_PATH && r.method() === 'GET')
       if (!allowed) offsite.push(`${from} -> ${r.url()}`)
     })
     for (const width of [390, 1280]) {

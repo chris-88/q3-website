@@ -25,7 +25,7 @@ Why Astro: real HTML files at real URLs (search engines must find each project),
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test` pass; after `npm run build`, `npm run test:e2e` passes.
 - Every word follows the tone of voice (below). No new claim the business has not made.
 - Mobile first: 24px side gutters, 48px targets, visible focus, reduced motion respected, no horizontal scroll at 320px.
-- No request to any other host at runtime, with two exceptions: `/price-calculator/` may call the booking backend's `calculator` function (`api.chrisquinn.ie`, that path only), and the yes page `/price-calculator/next-step/` may load Meta's pixel, only after the visitor says yes (see "The qualifying funnel"). The e2e tests fail on any other. No cookies, no analytics and no device storage, except the Meta choice and Meta's own cookie after a yes.
+- No request to any other host at runtime, with these exceptions: `/price-calculator/` (and the no page's follow-up form) may call the booking backend's `calculator` function (`api.chrisquinn.ie`, that path only); any page may ask the backend's `call-now` function whether calls are being taken and count a tap (see "Call now"); and the yes page `/price-calculator/next-step/` may load Meta's pixel, only after the visitor says yes (see "The qualifying funnel"). The e2e tests fail on any other. No cookies, no analytics and no device storage, except the Meta choice and Meta's own cookie after a yes.
 - Conventional commits, one concern each. Push to `main` deploys (rolling deploy is authorised).
 
 ## Booking link contract
@@ -84,6 +84,16 @@ Brief: vault `q3-qualifying-funnel-brief` (its wording ships as written). Backen
 - **e2e** (`e2e/funnel.spec.ts`) fakes the backend's `qualify`, and serves the yes and privacy pages as if built with a test pixel id to prove the consent path; Meta's script is stubbed.
 - **Leave your number** (brief, "Added 2026-12-11"; contract `follow_up` in `docs/calculator.md`): on the no page for `timing` and `budget` only, and only with `calc` in the address. Name, phone or email (one required), when (3m, 6m, 12m), an optional note. The checks (`src/lib/calculator/follow-up.ts`) mirror the backend's, and a 422 `field` lands on that field. Any other failure (404, 409 `not_eligible`, 500, timeout) shows "That didn't send. Please try again, or ring us." and keeps what was typed. The form script is `follow-up-form.ts`. Nothing is stored on the device. Privacy page section `#follow-up`.
 - **The video page** `/your-estimate/` (video 2, for the site visit): the `bare` layout (logo, no menus, no links, the business name in the footer), `noindex`, not in the sitemap, linked from nowhere (e2e checks every built page). Driven by `src/data/your-estimate.json`: until `ready` is true it says "The video will be here shortly."; the files live in `public/video/`. Captions are offered but off by default (their timings are estimated).
+
+## Call now (decision 2026-12-11)
+
+Brief: vault `q3-call-now-and-phone-enquiries-brief`, slice 1. Contract: `chris-88/q3-interiors` `docs/call-now.md`.
+
+- `src/components/CallNow.astro` is a real `tel:` link to the business details' phone (the footer's one source; no phone, no button), rendered `hidden`. `src/lib/call-now.ts` (run from `Base.astro`) asks `GET …/functions/v1/call-now` with the anon key headers and shows it only when `open` is `true`, hides it at `closes_at` with a timer, and leaves it hidden on any error, non-200 or answer without a boolean `open`. Nothing shows before the answer is in.
+- A tap fires `POST {action: 'tap', path, utm}` (`fetch`, `keepalive`, key headers, not awaited, errors swallowed); the `tel:` link is never held up. `utm` comes from the page address (`campaignFrom`).
+- "Call now" on a touch screen (`pointer: coarse`); "Call 087 239 2436" (the number as the business details give it) where a tap cannot dial, still counted.
+- Where: after the home page's booking tiles and their "Both are free" line (both the hero and the black panel, so its arrival never moves the main button), under "Book a 20-minute call" on the yes page, and beside Book in the header from 1280px only (no room beside Book on a phone).
+- Privacy page section `#call-now`: one line. e2e (`e2e/call-now.spec.ts`) fakes the function; every other spec gets it closed from `e2e/fixtures.ts`, so tests never ask the real one.
 
 ## Guides (decisions 2026-12-09)
 

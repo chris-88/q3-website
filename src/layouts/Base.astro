@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import CallNow from '../components/CallNow.astro'
 import { loadBusiness, telHref } from '../lib/business'
 
 interface Props {
@@ -143,6 +144,11 @@ const orgJson = JSON.stringify({
                 {l.label}
               </a>
             ))}
+            {/* Beside Book only where there is room for the number (1280px up); a phone gets it
+                 beside the booking tiles instead. */}
+            <div class="hidden xl:block">
+              <CallNow />
+            </div>
             <a href={bookHref} class="btn px-4 md:px-6">
               <span class="md:hidden">Book</span>
               <span class="hidden md:inline">Book a call or visit</span>
@@ -259,7 +265,9 @@ const orgJson = JSON.stringify({
     <Fragment set:html={'<!--/email_off-->'} />
     <script>
       import { carryCampaign } from '../lib/campaign'
+      import { runCallNow } from '../lib/call-now'
       carryCampaign(document)
+      void runCallNow(document)
     </script>
   </body>
 </html>

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro'
 import { cleanPixelId, funnelBookingLink } from '../../lib/calculator/funnel'
 import { vsl } from '../../lib/vsl'
+import CallNow from '../../components/CallNow.astro'
 
 // The yes page (funnel brief, 2026-12-10). Static; the script puts the calculation on the booking
 // links and asks about Meta. Not indexed and not in the sitemap.
@@ -46,6 +47,7 @@ const noContext = { calc: null, projectType: null }
         >
           Book a 20-minute call
         </a>
+        <CallNow block />
         <p class="text-sm text-muted" data-needs-calc hidden>
           We’ll see the ranges you saw here, so you won’t need to explain them again.
         </p>

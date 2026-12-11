@@ -81,4 +81,6 @@ const choices = [
   <p class:list={['text-base font-medium', onPanel ? 'text-on-panel' : 'text-ink']}>
     Both are free. You can change or cancel the time online.
   </p>
+  {/* "Call now" goes after the tiles and their line, so its arrival never moves them. */}
+  <slot />
 </div>
