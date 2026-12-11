@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro'
 import BookingChoices from '../../components/BookingChoices.astro'
+import { jobForProjectType, jobLink } from '../../lib/calculator-links'
 import {
   imageUrl,
   neighbours,
@@ -29,6 +30,7 @@ const prompt: Record<string, string> = {
   Bathroom: 'Planning a bathroom?',
   'Workplace fit-out': 'Fitting out a workplace?',
 }
+const job = jobForProjectType(p.suggestedProjectType)
 const heading =
   (p.suggestedProjectType && prompt[p.suggestedProjectType]) ?? 'Planning work like this?'
 ---
@@ -87,6 +89,15 @@ const heading =
             Tell us about it on a call, or we come out and look at the space.
           </p>
           <BookingChoices project={p} page={p.slug} />
+          {job && (
+            <a
+              class="inline-flex min-h-12 items-center self-start text-ink underline"
+              href={jobLink(job).href}
+              data-job-link={job}
+            >
+              {jobLink(job).text}
+            </a>
+          )}
         </div>
       </div>
     </div>
