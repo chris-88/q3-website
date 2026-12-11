@@ -1,0 +1,10 @@
+{
+  "note": "Video 2 on /your-estimate/, the page Q3 opens during a site visit while the estimate is worked out. Until ready is true the page shows the logo and 'The video will be here shortly.'. To publish: put the mp4, the poster frame and the .vtt captions in public/video/, set src, poster and captions to their paths (for example /video/your-estimate.mp4), width and height to the mp4's real pixel size (4:5), and ready to true.",
+  "ready": true,
+  "title": "While we work out your estimate",
+  "src": "/video/your-estimate.mp4",
+  "poster": "/video/your-estimate.jpg",
+  "captions": "/video/your-estimate.en.vtt",
+  "width": 1080,
+  "height": 1350
+}
