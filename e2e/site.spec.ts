@@ -59,6 +59,87 @@ test.describe('phase 1 scope', () => {
   }
 })
 
+test.describe('the price calculator in the header and on the pages', () => {
+  for (const width of [320, 390, 1280]) {
+    test(`every page's header leads with Price calculator at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      for (const path of [...PAGES, '/price-calculator/next-step/', '/price-calculator/not-yet/']) {
+        await page.goto(path)
+        const links = page.locator('header nav a:not(.btn)').filter({ visible: true })
+        expect(
+          (await links.allInnerTexts()).map((t) => t.trim()),
+          path,
+        ).toEqual(['Price calculator', 'Our work', 'For trades'])
+        await expect(links.first()).toHaveAttribute('href', '/price-calculator/')
+        const current = await links.first().getAttribute('aria-current')
+        expect(current, path).toBe(path.startsWith('/price-calculator/') ? 'page' : null)
+        await expect(page.locator('header a.btn').filter({ visible: true })).toHaveCount(1)
+      }
+    })
+  }
+
+  test('the home page offers the calculator high on the page, after the booking choices', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const prompt = page.locator('main [data-calculator-prompt]')
+    await expect(prompt).toHaveAttribute('href', '/price-calculator/')
+    await expect(prompt).toContainText('See what jobs like yours typically cost')
+    await expect(prompt).toContainText('Three questions. No name or number needed.')
+    const book = await page.locator('#book').boundingBox()
+    const box = await prompt.boundingBox()
+    expect(book && box && box.y >= book.y + book.height).toBe(true)
+    expect(box && box.y + box.height <= 844 * 1.6).toBe(true)
+  })
+
+  test('the services that the calculator prices link to it with the job chosen', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const links = page.locator('[data-job-link]')
+    expect(
+      await links.evaluateAll((as) =>
+        as.map((a) => [a.textContent?.trim(), a.getAttribute('href')]),
+      ),
+    ).toEqual([
+      ['See what a kitchen typically costs', '/price-calculator/?job=kitchen'],
+      ['See what a bathroom typically costs', '/price-calculator/?job=bathroom'],
+      ['See what several rooms typically cost', '/price-calculator/?job=several_rooms'],
+      ['See what a whole-home renovation typically costs', '/price-calculator/?job=whole_home'],
+      ['See what an extension typically costs', '/price-calculator/?job=extension'],
+      ['See what an attic conversion typically costs', '/price-calculator/?job=attic'],
+    ])
+  })
+
+  test('kitchen and bathroom projects link to their job; others do not', async ({ page }) => {
+    const want: Record<string, string | null> = {
+      fairview: 'kitchen',
+      castleknock: 'bathroom',
+      'fitzwilliam-bathroom': 'bathroom',
+      'fitzwilliam-office': null,
+      donabate: null,
+      adelaide: null,
+    }
+    for (const [slug, job] of Object.entries(want)) {
+      await page.goto(`/our-work/${slug}/`)
+      const link = page.locator('[data-job-link]')
+      if (job) await expect(link).toHaveAttribute('href', `/price-calculator/?job=${job}`)
+      else await expect(link).toHaveCount(0)
+    }
+    await page.goto('/our-work/')
+    await expect(page.locator('main [data-calculator-prompt]')).toHaveText(
+      'See what jobs like these typically cost',
+    )
+  })
+
+  test('a job link opens the calculator with that job chosen', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('[data-job-link="kitchen"]').click()
+    await expect(page).toHaveURL(/\/price-calculator\/\?job=kitchen$/)
+    await expect(page.locator('[data-step-heading]')).toHaveText('How big is the kitchen?')
+  })
+})
+
 test.describe('for trades', () => {
   test('the page offers the estimating tool and nothing else', async ({ page }) => {
     await page.goto('/for-trades/')
@@ -110,7 +191,7 @@ test.describe('for trades', () => {
         const links = header.getByRole('link').filter({ visible: true })
         const names = (await links.allInnerTexts()).map((t) => t.trim())
         expect(names, `${path} at ${width}px`).toEqual(
-          expect.arrayContaining(['Our work', 'For trades']),
+          expect.arrayContaining(['Price calculator', 'Our work', 'For trades']),
         )
         // For trades is a plain text link, never a button; Book stays the one button.
         await expect(header.locator('a.btn').filter({ visible: true })).toHaveCount(1)
