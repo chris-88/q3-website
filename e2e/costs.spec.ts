@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import data from '../src/data/costs.json' with { type: 'json' }
 import { mockCalculator } from './calculator-mock'
 import { COST_POSTS } from './pages'

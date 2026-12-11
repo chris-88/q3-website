@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import { fixtureCalculation, fixtureConfig, fixtureQuestions } from '../src/lib/calculator/fixture'
 import { BOOKING } from './pages'
 

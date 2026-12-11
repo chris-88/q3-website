@@ -4,6 +4,7 @@ import { fixtureCalculation, fixtureConfig } from '../src/lib/calculator/fixture
 /** The one backend host the calculator page may call, and the function's path on it. */
 export const CALCULATOR_HOST = 'api.chrisquinn.ie'
 export const CALCULATOR_PATH = '/q3-interiors/functions/v1/calculator'
+export const CALL_NOW_PATH = '/q3-interiors/functions/v1/call-now'
 
 export interface MockOptions {
   config?: unknown
