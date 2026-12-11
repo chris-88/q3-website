@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro'
 import BookingChoices from '../components/BookingChoices.astro'
+import { jobLink } from '../lib/calculator-links'
+import type { CostJob } from '../lib/costs'
 import PhotoSwitcher from '../components/PhotoSwitcher.astro'
 import ProjectCard from '../components/ProjectCard.astro'
 import { projectBySlug, projects, type Project } from '../lib/projects'
@@ -16,15 +18,24 @@ const pick = (slugs: string[]): Project[] =>
 const heroProjects = pick(['donabate', 'fairview', 'fitzwilliam-office'])
 const previewProjects = pick(['castleknock', 'fitzwilliam-bathroom', 'adelaide'])
 
-const services = [
-  ['Kitchens', 'We strip out the old kitchen, then plumb, wire, tile and fit the new one.'],
-  ['Bathrooms', 'Strip out, plumbing, tiling and fitting, with one person running the job.'],
-  ['Several rooms', 'Work across two or more rooms, planned as one job.'],
-  ['Whole-home renovations', 'Every room and every trade, run as one project.'],
-  ['Extensions', 'More room, built onto the house you have.'],
-  ['Attic conversions', 'An attic turned into a room you can use.'],
-  ['Workplace fit-outs', 'Offices and reception areas, fitted out for how you work.'],
-] as const
+/** Each service, and the calculator job that prices it (none for workplaces). */
+const services: [string, string, CostJob | null][] = [
+  [
+    'Kitchens',
+    'We strip out the old kitchen, then plumb, wire, tile and fit the new one.',
+    'kitchen',
+  ],
+  [
+    'Bathrooms',
+    'Strip out, plumbing, tiling and fitting, with one person running the job.',
+    'bathroom',
+  ],
+  ['Several rooms', 'Work across two or more rooms, planned as one job.', 'several_rooms'],
+  ['Whole-home renovations', 'Every room and every trade, run as one project.', 'whole_home'],
+  ['Extensions', 'More room, built onto the house you have.', 'extension'],
+  ['Attic conversions', 'An attic turned into a room you can use.', 'attic'],
+  ['Workplace fit-outs', 'Offices and reception areas, fitted out for how you work.', null],
+]
 
 const steps = [
   ['Talk to us', 'Start with a free 20-minute phone call, a free 60-minute site visit, or both.'],
@@ -66,6 +77,35 @@ const dealWith = [
           <h2 class="sr-only">Book a free call or site visit</h2>
           <BookingChoices page="home" />
         </div>
+        {/* The calculator, high on the page for visitors from search: quieter than the booking
+             choices above it. */}
+        <a
+          href="/price-calculator/"
+          class="flex min-h-16 items-center justify-between gap-3 rounded-control border border-rule px-4 py-3 text-ink no-underline hover:border-edge sm:px-5"
+          data-calculator-prompt
+        >
+          <span class="flex flex-col">
+            <span class="font-medium underline underline-offset-4">
+              See what jobs like yours typically cost
+            </span>
+            <span class="text-sm text-muted">Three questions. No name or number needed.</span>
+          </span>
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            class="shrink-0"
+          >
+            <path
+              d="M4 10h11m-4-4 4 4-4 4"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="square"
+            ></path>
+          </svg>
+        </a>
       </div>
       <PhotoSwitcher projects={heroProjects} />
     </div>
@@ -84,10 +124,19 @@ const dealWith = [
           </p>
         </div>
         <ul class="grid gap-x-10 sm:grid-cols-2">
-          {services.map(([name, line]) => (
+          {services.map(([name, line, job]) => (
             <li class="border-t border-rule py-4">
               <h3 class="font-medium text-ink">{name}</h3>
               <p class="text-muted">{line}</p>
+              {job && (
+                <a
+                  class="inline-flex min-h-12 items-center text-ink underline"
+                  href={jobLink(job).href}
+                  data-job-link={job}
+                >
+                  {jobLink(job).text}
+                </a>
+              )}
             </li>
           ))}
         </ul>
