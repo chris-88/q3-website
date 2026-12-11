@@ -203,3 +203,15 @@ export interface QualifyRequest {
   id: string
   answers: Record<string, string>
 }
+
+/** "Leave your number" on the no page (`docs/calculator.md`, "follow_up"). */
+export interface FollowUpRequest {
+  id: string
+  name: string
+  phone?: string
+  email?: string
+  when: '3m' | '6m' | '12m'
+  note?: string
+}
+
+export const followUpSchema = z.object({ ok: z.literal(true) })

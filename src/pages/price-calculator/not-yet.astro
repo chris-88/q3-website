@@ -1,10 +1,17 @@
 ---
 import Base from '../../layouts/Base.astro'
 import { funnelBookingLink, NO_REASONS } from '../../lib/calculator/funnel'
+import { NAME_MAX, NOTE_MAX, WHEN_CHOICES } from '../../lib/calculator/follow-up'
 
 // The no page (funnel brief, 2026-12-10): one section per reason, timing when the reason is
 // unknown or missing (and without JavaScript). Not indexed and not in the sitemap.
 const noContext = { calc: null, projectType: null }
+const apiUrl = process.env.Q3_API_URL ?? ''
+const anonKey = process.env.Q3_API_ANON_KEY ?? ''
+const label = 'font-medium text-ink'
+const input =
+  'min-h-12 w-full rounded-control border border-edge bg-white px-3 text-base aria-invalid:border-2 aria-invalid:border-ink'
+const error = 'text-sm font-medium text-ink'
 const text = {
   area: {
     heading: 'We don’t work in your area yet.',
@@ -59,6 +66,133 @@ const guides = [
         </div>
       ))}
 
+      {/* "Leave your number" (brief, "Added 2026-12-11"): the script shows it for timing and budget
+           when the address carries a calculation, and only then. */}
+      <section
+        class="flex flex-col gap-5 rounded-control border border-edge p-4 md:p-6"
+        aria-labelledby="follow-up-heading"
+        data-follow-up
+        data-api={apiUrl}
+        data-key={anonKey}
+        hidden
+      >
+        <h2 id="follow-up-heading" class="text-title font-medium">
+          Want us to check in when you’re closer?
+        </h2>
+        <form class="flex flex-col gap-5" novalidate>
+          <div class="flex flex-col gap-2">
+            <label for="fu-name" class={label}>
+              Name
+            </label>
+            <input
+              id="fu-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              maxlength={NAME_MAX}
+              required
+              aria-describedby="fu-name-error"
+              class={input}
+            />
+            <p id="fu-name-error" class={error} data-error-for="name" hidden></p>
+          </div>
+
+          <fieldset
+            class="m-0 flex flex-col gap-3 border-0 p-0"
+            data-group="contact"
+            aria-describedby="fu-contact-hint fu-contact-error"
+          >
+            <legend class={`${label} mb-1`}>Phone or email</legend>
+            <p id="fu-contact-hint" class="text-sm text-muted">
+              We need one of them.
+            </p>
+            <div class="flex flex-col gap-2">
+              <label for="fu-phone" class={label}>
+                Phone
+              </label>
+              <input
+                id="fu-phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                maxlength="30"
+                aria-describedby="fu-phone-error fu-contact-error"
+                class={input}
+              />
+              <p id="fu-phone-error" class={error} data-error-for="phone" hidden></p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <label for="fu-email" class={label}>
+                Email
+              </label>
+              <input
+                id="fu-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                aria-describedby="fu-email-error fu-contact-error"
+                class={input}
+              />
+              <p id="fu-email-error" class={error} data-error-for="email" hidden></p>
+            </div>
+            <p id="fu-contact-error" class={error} data-error-for="contact" hidden></p>
+          </fieldset>
+
+          <fieldset
+            class="m-0 flex flex-col gap-1 border-0 p-0"
+            data-group="when"
+            aria-describedby="fu-when-error"
+          >
+            <legend class={`${label} mb-1`}>When should we get in touch?</legend>
+            {WHEN_CHOICES.map(([value, text]) => (
+              <label class="flex min-h-12 cursor-pointer items-center gap-3">
+                <input type="radio" name="when" value={value} class="size-5 accent-black" />
+                {text}
+              </label>
+            ))}
+            <p id="fu-when-error" class={error} data-error-for="when" hidden></p>
+          </fieldset>
+
+          <div class="flex flex-col gap-2">
+            <label for="fu-note" class={label}>
+              A short note <span class="font-normal text-muted">(optional)</span>
+            </label>
+            <textarea
+              id="fu-note"
+              name="note"
+              rows="3"
+              maxlength={NOTE_MAX}
+              aria-describedby="fu-note-error"
+              class={`${input} py-2`}
+            ></textarea>
+            <p id="fu-note-error" class={error} data-error-for="note" hidden></p>
+          </div>
+
+          <p
+            class="rounded-control border-2 border-ink p-4 font-medium"
+            role="alert"
+            tabindex="-1"
+            data-form-error
+            hidden
+          ></p>
+
+          <button type="submit" class="btn w-full sm:w-auto sm:self-start">
+            Ask us to get in touch
+          </button>
+          <p class="text-sm text-muted">
+            We’ll use this to contact you once about your renovation, and for nothing else.{' '}
+            <a class="underline" href="/privacy/#follow-up">
+              How we handle it
+            </a>
+            .
+          </p>
+        </form>
+        <p class="font-medium outline-none" tabindex="-1" data-follow-up-done hidden>
+          Thanks. We’ll be in touch around then.
+        </p>
+      </section>
+
       <section class="flex flex-col gap-3" aria-labelledby="no-guides">
         <h2 id="no-guides" class="text-title font-medium">
           Guides
@@ -96,6 +230,14 @@ const guides = [
 </Base>
 
 <script>
+  import { createClient } from '../../lib/calculator/api'
+  import { runFollowUp } from '../../lib/calculator/follow-up-form'
   import { runFunnelPage } from '../../lib/calculator/funnel-page'
   runFunnelPage(document)
+  const box = document.querySelector<HTMLElement>('[data-follow-up]')
+  if (box)
+    runFollowUp(
+      document,
+      createClient({ baseUrl: box.dataset.api ?? '', anonKey: box.dataset.key ?? '' }),
+    )
 </script>
