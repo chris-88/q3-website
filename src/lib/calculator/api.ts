@@ -5,6 +5,8 @@ import {
   type CalculateRequest,
   type Calculation,
   type CalculatorConfig,
+  type FollowUpRequest,
+  followUpSchema,
   type QualifyOutcome,
   type QualifyRequest,
   qualifySchema,
@@ -36,6 +38,8 @@ export interface CalculatorClient {
   config(): Promise<CalculatorConfig>
   calculate(request: CalculateRequest): Promise<Calculation>
   qualify(request: QualifyRequest): Promise<QualifyOutcome>
+  /** 404 unknown_calculation and 409 not_eligible arrive as `server`: the page says it didn't send. */
+  followUp(request: FollowUpRequest): Promise<void>
 }
 
 async function errorFor(res: Response): Promise<CalculatorError> {
@@ -98,5 +102,8 @@ export function createClient(options: ClientOptions): CalculatorClient {
     config: () => call({ action: 'config' }, configSchema),
     calculate: (request) => call({ action: 'calculate', ...request }, calculationSchema),
     qualify: (request) => call({ action: 'qualify', ...request }, qualifySchema, 8_000),
+    followUp: async (request) => {
+      await call({ action: 'follow_up', ...request }, followUpSchema)
+    },
   }
 }
