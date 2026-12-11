@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro'
+import { estimateVideo } from '../lib/your-estimate'
+
+// Video 2 (funnel brief, "Added 2026-12-11"): opened during a site visit on the iPad or a phone,
+// or sent to the customer. The logo, one line and the video; no menus, nothing to tap away to.
+// Not indexed, not in the sitemap, not linked from anywhere on the site.
+---
+
+<Base
+  title="While we work out your estimate"
+  description="A short video from Q3 Interiors."
+  noindex
+  bare
+>
+  <section class="mx-auto flex max-w-page flex-col items-center gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-10">
+    <h1 class="text-center text-title font-medium tracking-tight">
+      While we work out your estimate
+    </h1>
+    {estimateVideo ? (
+      <video
+        class="block aspect-[4/5] h-auto w-[min(100%,36rem,max(18rem,calc((100svh-12rem)*0.8)))] bg-soft"
+        src={estimateVideo.src}
+        poster={estimateVideo.poster}
+        width={estimateVideo.width}
+        height={estimateVideo.height}
+        controls
+        playsinline
+        preload="metadata"
+        aria-label={estimateVideo.title}
+        data-estimate-video
+      >
+        <track kind="captions" src={estimateVideo.captions} srclang="en" label="English" />
+      </video>
+    ) : (
+      <p class="text-center text-muted" data-video-pending>
+        The video will be here shortly.
+      </p>
+    )}
+  </section>
+</Base>
